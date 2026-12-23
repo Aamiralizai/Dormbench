@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Please cite DormBench and the accompanying study when using this software."
+title: "DormBench: donor-aware benchmarking of breast cancer dormancy signatures across biological contexts"
+abstract: >-
+  Computational tools for separating the effects of tissue composition,
+  proliferation and reference choice on breast cancer dormancy signatures.
+type: software
+license: MIT
+version: "1.0.0"
+repository-code: "https://github.com/Aamiralizai/Dormbench"
+authors:
+  - family-names: Fahira
+    given-names: Aamir
+    alias: Aamiralizai
+keywords:
+  - breast cancer
+  - dormancy
+  - RNA mixtures
+  - single-cell transcriptomics
+  - gene signatures
+  - reproducibility
