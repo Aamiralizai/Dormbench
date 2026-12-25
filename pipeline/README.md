@@ -1,0 +1,45 @@
+# DormBench study pipeline
+
+This directory contains the analysis and plotting scripts for the breast cancer dormancy benchmark. It includes synthetic expression profiles for a self-contained example. The supplementary workbook and the analysis archive supply the study inputs separately.
+
+## Check the installation
+
+From this directory, use Python 3.13 to run the synthetic mixture example. It needs only the standard library.
+
+```bash
+python Example/example.py --check
+```
+
+## Verify the study tables
+
+Extract DormBench_Analysis.zip into a working directory beside DormBench_BIB_Supplementary_Tables.xlsx. Use the directory containing SHA256SUMS as the first argument. In the example below that directory is Supplement/DormBench_Analysis, under the submission folder. Run these commands from the folder containing both pipeline and Supplement.
+
+```bash
+python -m pip install -r pipeline/requirements.txt
+python pipeline/run.py Supplement/DormBench_Analysis Supplement/DormBench_BIB_Supplementary_Tables.xlsx reports
+```
+
+Choose a fresh output path each time. The runner checks the input hashes against the supplied manifest, copies data and local pipeline scripts into a temporary directory, then runs 15 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check plus tabular and JSON results. Keep study inputs and reports outside the public repository.
+
+| Question | Where to look |
+|---|---|
+| Which comparisons contribute to the correlation? | Code/check_families.py joins S77 to S47, checks that no single-sample pair entered the selected set, reconstructs S48 and checks the Spearman correlation across ten family means. |
+| Do gene identifiers, influence estimates and donor subtype tests agree? | Harmonized covers S4–S5, S13–S15 and S26b. |
+| Do treatment comparisons, classifiers and clinical estimates agree? | Matched, Edinburgh, Bulk, Cohorts, Survival and Upper_tail check the corresponding workbook sections. |
+| How were mixture calls and paired results verified? | Cutoffs reconstructs the decisions. Code checks processed observations, paired differences, sensitivity estimates and digital tables. |
+
+## Reproduce analyses and artwork
+
+The offline checks start from processed observations. Full refits require study-specific inputs and software. The extracted analysis archive contains the matching script layout, input definitions, table-to-script index and instructions for each analysis. Use a separate working copy for commands that create output. The full cutoff replay additionally uses the model source directory in the archive.
+
+From the extracted DormBench_Analysis directory, use these commands for the main figures and graphical abstract. Install the plotting dependencies in Harmonized/requirements.txt and make Inkscape and Arial available for the SVG artwork.
+
+```bash
+python Figures/Workflow/workflow.py
+python Figures/Mixtures/source/charts.py
+python Figures/Mixtures/source/assemble.py
+python Figures/Replot/replot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
+python Figures/graphical_abstract.py
+```
+
+For appendix plots, see Matched/plot.py, Upper_tail/plot.py and Survival/appendix_figures.py. The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.
