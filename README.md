@@ -7,7 +7,7 @@ cells survive arrest and can resume growth.
 
 ## Study pipeline
 
-Start with the [study pipeline](pipeline/README.md) for the manuscript analyses, figures and 15 offline checks. The pipeline includes a synthetic example. Use the supplementary workbook and analysis archive for the study results. The package commands below provide additional tools for scoring, donor mixtures and selected table checks.
+Start with the [study pipeline](pipeline/README.md) for the manuscript analyses, figures and 16 offline checks. The pipeline includes a synthetic example. Use the supplementary workbook and analysis archive for the study results. The package commands below provide additional tools for scoring, donor mixtures and selected table checks.
 
 ```bash
 python pipeline/Example/example.py --check

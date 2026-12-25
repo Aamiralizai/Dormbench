@@ -19,7 +19,7 @@ python -m pip install -r pipeline/requirements.txt
 python pipeline/run.py Supplement/DormBench_Analysis Supplement/DormBench_BIB_Supplementary_Tables.xlsx reports
 ```
 
-Choose a fresh output path each time. The runner checks the input hashes against the supplied manifest, copies data and local pipeline scripts into a temporary directory, then runs 15 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check plus tabular and JSON results. Keep study inputs and reports outside the public repository.
+Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 16 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository.
 
 | Question | Where to look |
 |---|---|
@@ -42,4 +42,15 @@ python Figures/Replot/replot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwo
 python Figures/graphical_abstract.py
 ```
 
-For appendix plots, see Matched/plot.py, Upper_tail/plot.py and Survival/appendix_figures.py. The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.
+To rebuild all appendix figures from the extracted analysis directory, use the same plotting environment.
+
+```bash
+python Upper_tail/plot.py artwork
+python Matched/plot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
+python Spatial/plot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
+python Survival/appendix_figures.py artwork
+```
+
+See [the Visium methods](Spatial/README.md) for the six-section rerun and how Figures S4–S5 are verified. The plotting commands use UTF-8 for SVG files. On Windows, Python also accepts the -X utf8 option for console output.
+
+The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.

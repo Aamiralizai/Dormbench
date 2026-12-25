@@ -20,7 +20,7 @@ def begin(w=1440,h=1100):
  global z
  z=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'];rect(0,0,w,h,W)
 def end(name):
- f=F/(name+'.svg');f.write_text('\n'.join(z+['</svg>']))
+ f=F/(name+'.svg');f.write_text('\n'.join(z+['</svg>']), encoding="utf-8")
  for ext in ['pdf','png']:
   subprocess.run(['inkscape',str(f),'--export-filename='+str(f.with_suffix('.'+ext))]+(['-w','3500'] if ext=='png' else []),check=True)
 def tt(x,y,v,s=23,c=N,b=600):t(x,y,v,s,c,b,'middle')

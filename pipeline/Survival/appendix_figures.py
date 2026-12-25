@@ -44,11 +44,11 @@ def txt(x,y,s,sz=8.6,c=dark,b=False,ha='left'):
 def head(y,k,title):
  txt(.008,y,k,12,teal,True);txt(.05,y,title,10.8,dark,True)
 def stripe(y):
- fig.add_artist(mpl.patches.Rectangle((.008,1-y-.018),.985,.036,transform=fig.transFigure,facecolor='#eff5f7',edgecolor='none'))
+ fig.add_artist(mpl.patches.Rectangle((.008,1-y-.016),.985,.032,transform=fig.transFigure,facecolor='#eff5f7',edgecolor='none'))
 head(.03,'A','DormBench study design')
-txt(.01,.076,'21 signatures and controls    /    33 direction-specific scores    /    TRADITIOM 821 up and 729 down genes',8.5,grey,True)
-for i,row in enumerate([('Experiments','57 contrasts across 14 series','10 study families'),('RNA mixtures','Wu calibration, 13 donors','Global Atlas, 75 donors · HTAPP, 16'),('Treatment','FELINE, 25 patients','227 genes · 5 mouse blocks · 7 human contrasts'),('Endothelium','Wu, 9 ER+ donors','Bassez, 14 of 15 donors'),('Clinical cohorts','POETIC, 213 pairs','Letrozole, 62 patients · METABRIC, %d at year 5'%t('flow').landmark_n.iloc[0])]):
- y=.121+.04*i
+txt(.01,.076,'21 signatures and controls    /    33 direction-specific scores    /    TRADITIOM 821 up and 729 down genes',8.1,grey,True)
+for i,row in enumerate([('Experiments','57 contrasts across 14 series','12 contrasts in 10 study families'),('RNA mixtures','Wu calibration, 13 donors','Global Atlas, 75 donors · HTAPP, 16'),('Treatment','FELINE, 25 patients','227 genes · 5 mouse blocks · 7 human contrasts'),('Endothelium','Wu, 9 ER+ donors','Bassez, 14 of 15 donors'),('Letrozole','37 late pairs in GSE111563','25 patients at both early visits in GSE59515'),('Clinical cohorts','POETIC, 213 pairs','METABRIC, %d patients at year 5'%t('flow').landmark_n.iloc[0])]):
+ y=.115+.034*i
  if i%2==0:stripe(y)
  for j,s in enumerate(row):txt([.014,.228,.532][j],y,s,8.1,teal if j==0 else dark,j==0)
 head(.345,'B','Changes in TRADITIOM components across study families')
