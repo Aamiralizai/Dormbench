@@ -1,0 +1,7 @@
+numpy==2.5.1
+pandas==2.3.3
+scipy==1.18.0
+lifelines==0.30.3
+statsmodels==0.14.5
+matplotlib==3.10.6
+openpyxl==3.1.5

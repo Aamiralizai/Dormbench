@@ -1,11 +1,19 @@
-# DormBench 1.0.0
+# DormBench
 
 DormBench evaluates whether a breast cancer dormancy signature responds to
 tissue composition, proliferation or a change in the reference used to derive
 the score. A high transcriptional score alone cannot establish that malignant
 cells survive arrest and can resume growth.
 
-Three ways to use DormBench
+## Study pipeline
+
+Start with the [study pipeline](pipeline/README.md) for the manuscript analyses, figures and 15 offline checks. The pipeline includes a synthetic example. Use the supplementary workbook and analysis archive for the study results. The package commands below provide additional tools for scoring, donor mixtures and selected table checks.
+
+```bash
+python pipeline/Example/example.py --check
+```
+
+## Using the Python package
 
 - **Verify the study.** Recompute key results from the supplementary workbook and digital tables.
 - **Test a signature.** Mix RNA from matched compartments at a fixed malignant profile.
@@ -35,7 +43,7 @@ No config file or raw data download is needed for this command.
 
 ```bash
 dormbench --version
-dormbench verify --workbook DormBench_BIB_Supplementary_Tables_revised.xlsx --tables path/to/Tables --out results/verification
+dormbench verify --workbook DormBench_BIB_Supplementary_Tables.xlsx --tables path/to/Tables --out results/verification
 ```
 
 Replace `path/to/Tables` with the extracted Tables directory.
