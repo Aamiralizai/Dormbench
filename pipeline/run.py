@@ -1,5 +1,6 @@
 """Check published DormBench tables offline in an isolated working directory."""
 import argparse
+import json
 import hashlib
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 CHECKS = {
     "Code/check_families.py": (),
+    "Spatial/check.py": ("workbook",),
     "Harmonized/check_harmonized.py": ("workbook",),
     "Matched/check_matched.py": ("workbook",),
     "Edinburgh/check.py": ("workbook",),
@@ -78,12 +80,18 @@ def main():
             print(f"Checking {script}", flush=True)
             command = [sys.executable, "-B", "-X", "utf8", script]
             command.extend(values.get(key, key) for key in keys)
-            log = out / (Path(script).stem + ".log")
+            log = out / ("spatial.log" if script == "Spatial/check.py" else Path(script).stem + ".log")
             with log.open("wb") as stream:
                 result = subprocess.run(command, cwd=work, env=env,
                                         stdout=stream, stderr=subprocess.STDOUT)
             if result.returncode:
                 raise SystemExit(f"Check failed. See {log}")
+    report = {
+        "workbook_sha256": hashlib.sha256(book.read_bytes()).hexdigest(),
+        "analysis_manifest_sha256": hashlib.sha256((source / "SHA256SUMS").read_bytes()).hexdigest(),
+        "checks_passed": list(CHECKS),
+    }
+    (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Passed all {len(CHECKS)} checks. Reports saved in {out}")
 
 

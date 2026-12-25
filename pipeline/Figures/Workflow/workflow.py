@@ -85,7 +85,7 @@ for x,c,b,h in zip(xs,cols,['#F2F5FC','#EFF9F7','#FDF3F3'],['Cell state','Tissue
 for x in [482,958]:p(f'M{x} 804V1153',L,1.8)
 for x,c,title,lines,title2,lines2 in zip(xs,cols,
  ['Compare growth states','Vary nonmalignant RNA','Track treatment response'],
- [['Summarize 57 contrasts from','14 expression series across','10 study families.'],['Fix the malignant RNA profile.','Mix in 0%, 20%, 50% or 80%','RNA from the same donor’s','nonmalignant cells.'],['Compare FELINE cancer nuclei','at baseline and follow-up.','Contrast treated and untreated','patients in POETIC.']],
+ [['Screen 57 contrasts in','14 series. Summarize 12','in 10 study families.'],['Fix the malignant RNA profile.','Mix in 0%, 20%, 50% or 80%','RNA from the same donor’s','nonmalignant cells.'],['Compare FELINE cancer nuclei','at baseline and follow-up.','Contrast treated and untreated','patients in POETIC.']],
  ['Test the 227-gene subset','Test the adjustment','Assess late RFS events'],
  [['Examine HER2 reinduction in','mouse cultures and seven','human experimental contrasts.'],['Calibrate in 13 Wu donors. Test in','the Global Atlas without Wu','and in HTAPP biopsies.'],['Compare models with and','without the score in METABRIC','at the five-year landmark.']]):
  t(x,827,title,27,c,700)
@@ -102,6 +102,6 @@ for x,h,l in zip(xs,['Proliferation','Compartment preference','Scoring and refer
  t(x,1363,h,26,C,700);para(x,1403,l,24)
 for x in [482,958]:p(f'M{x} 1340V1473',L,1.8)
 z.append('</svg>')
-f=O/'DormBench_Figure1_Workflow.svg';f.write_text('\n'.join(z))
+f=O/'DormBench_Figure1_Workflow.svg';f.write_text('\n'.join(z), encoding="utf-8")
 for ext in ['pdf','png']:
  subprocess.run(['inkscape',str(f),'--export-filename='+str(f.with_suffix('.'+ext))]+(['--export-width=3600'] if ext=='png' else []),check=True,stderr=subprocess.DEVNULL)

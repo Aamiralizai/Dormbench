@@ -44,3 +44,6 @@ jobs:
           python -m dormbench list
           python -m dormbench wp1 --help
           python -m dormbench wp4s --help
+
+      - name: Render workflow SVG with locale defaults
+        run: python -X utf8=0 pipeline/Code/smoke_svg.py
