@@ -21,7 +21,9 @@ def title(letter,txt,x,y):
  fig.text(x+.034,1-y-.002,txt,weight='bold',size=9.8,va='top')
 def save(k):
  fig.savefig(O/(k+'.pdf'),metadata={'CreationDate':None,'Title':'DormBench Appendix Figure '+k})
- for suffix,dpi in [('',400),('_proof',112)]:fig.savefig(O/(k+suffix+'.png'),dpi=dpi)
+ with mpl.rc_context({'svg.fonttype':'none','svg.hashsalt':'DormBench'}):
+  fig.savefig(O/(k+'.svg'),metadata={'Date':None,'Title':'DormBench Appendix Figure '+k})
+ for suffix,dpi in [('',600),('_proof',112)]:fig.savefig(O/(k+suffix+'.png'),dpi=dpi)
  plt.close(fig)
 def legend(labels,y,colors=(blue,rust,teal),symbols=('o','s','D')):
  handles=[Line2D([],[],color=c,marker=m,lw=0,markersize=5,label=l) for c,m,l in zip(colors,symbols,labels)]
@@ -68,12 +70,19 @@ def s3():
   a.set_xlim(-.48,6.5);a.set_ylabel('L/H ratio',labelpad=2)
   a.yaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
  title('E','H4K20me3 by stage',.012,.666)
- a=axes(.166,.733,.302,.18)
+ # Use the nonmissing sample measurements plotted in A, pooling days 30 and 60.
+ measured=v[(v.cell_line=='MCF7') & (v.peptide=='H4K20me3')].dropna(subset=['L_over_H'])
+ stages=[('Dormant',['d30','d60']),('Awake',['awake']),('TEP',['TEP'])]
+ samples=[measured.loc[measured.stage.isin(labels),'L_over_H'] for _,labels in stages]
+ ratios=np.array([group.mean() for group in samples])/samples[0].mean()
  yy=q.loc['H4K20me3']
- vls=[1,yy.MCF7_awake_over_dormant,yy.MCF7_TEP_over_dormant]
- a.barh(range(3),vls,color=[blue,rust,teal],height=.43)
- for i,val in enumerate(vls):a.text(val+.02,i,f'{val:.2f}',va='center',weight='bold',size=8.4)
- a.set_yticks(range(3),['Dormant','Awake','TEP']);a.set(ylim=(2.5,-.5),xlim=(0,1.3),xticks=[0,.5,1],xlabel='Ratio to dormant mean')
+ np.testing.assert_allclose(ratios,[1,yy.MCF7_awake_over_dormant,yy.MCF7_TEP_over_dormant],rtol=1e-7)
+ columns=[(.052,'left'),(.222,'right'),(.462,'right')]
+ for (cx,align),label in zip(columns,['Stage','n','Relative mean']):
+  fig.text(cx,.231,label,ha=align,va='center',color=ink,size=8.6,weight='bold')
+ for i,((label,_),group,ratio) in enumerate(zip(stages,samples,ratios)):
+  for (cx,align),value in zip(columns,[label,str(group.size),f'{ratio:.2f}']):
+   fig.text(cx,.183-.049*i,value,ha=align,va='center',color=ink,size=9.4)
  title('F','Entry changes across 32 peptides',.512,.666)
  a=axes(.612,.734,.36,.18,'both')
  x=np.log2(q.MCF7_dormant_over_baseline);y=np.log2(q.T47D_d30_over_baseline)
@@ -109,7 +118,8 @@ def s6():
  for j in [0,1]:
   a=axes(.083+j*.505,.591,.382,.293,'y')
   for k,(col,c,m) in enumerate(zip(['positive','equal_signed','weighted'],[blue,rust,teal],['o','s','D'])):
-   a.plot(range(7),q[col+('_mean' if not j else '_abs_gap')],c=c,marker=m,ms=4,lw=1.5)
+   # The caps are discrete settings. Do not interpolate between them.
+   a.plot(range(7),q[col+('_mean' if not j else '_abs_gap')],c=c,marker=m,ms=4,linestyle='none')
   if j==0:a.axhline(.5,c=grey,ls='--',lw=.7)
   a.set_xticks(range(7),['None','2','1','0.5','0.25','0.1','0.05'],fontsize=8.3,rotation=32)
   a.set(ylabel='Donor mean',ylim=(0,.61 if not j else .36),xlabel='Specificity cap')

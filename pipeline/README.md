@@ -12,7 +12,7 @@ python Example/example.py --check
 
 ## Verify the study tables
 
-For the split supplement, extract all 12 numbered analysis ZIPs into the same directory and follow the instructions in DormBench_Instructions.zip to restore the combined workbook. For the combined supplement, extract DormBench_Analysis.zip into a working directory beside DormBench_BIB_Supplementary_Tables.xlsx. Use the directory containing SHA256SUMS as the first argument. In the example below that directory is Supplement/DormBench_Analysis, under the submission folder. Run these commands from the folder containing both pipeline and Supplement.
+For the split supplement, extract all numbered analysis ZIPs into the same directory and follow the instructions in DormBench_Instructions.zip to restore the combined workbook. For the combined supplement, extract DormBench_Analysis.zip into a working directory beside DormBench_BIB_Supplementary_Tables.xlsx. Use the directory containing SHA256SUMS as the first argument. In the example below that directory is Supplement/DormBench_Analysis, under the submission folder. Run these commands from the folder containing both pipeline and Supplement.
 
 ```bash
 python -m pip install -r pipeline/requirements.txt
@@ -46,7 +46,7 @@ python Figures/Mixtures/figure2.py artwork
 python Figures/Replot/replot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
 python Figures/Replot/figure6.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
 python Figures/Replot/figure4.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
-python Figures/graphical_abstract.py
+python Figures/graphical_abstract.py artwork
 ```
 
 Use the assembled output for Figure 3 and the standalone figure2.py output for Figure 2. The figure6.py and figure4.py commands provide the final layouts for those figures. For a 600 dpi copy of Figure 6, export the resulting SVG at 7.12 inches wide (4,272 pixels).
@@ -63,3 +63,5 @@ python Survival/appendix_figures.py artwork
 See [the Visium methods](Spatial/README.md) for the six-section rerun and how Figures S4–S5 are verified. The plotting commands use UTF-8 for SVG files. On Windows, Python also accepts the -X utf8 option for console output.
 
 The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.
+
+The Matched plotter writes S2, S3, S6 and S8 as PDF, editable SVG, 600 dpi PNG and a small preview. S3E uses nonmissing MCF7 H4K20me3 measurements, pools dormant days 30 and 60 and checks the ratios against S20. S6C and S6D plot each specificity cap separately. The graphical abstract script reads S56, S58 and S59 and the four illustrative PNGs in the supplement under Figures/Illustrations. Run it from the extracted analysis folder with Inkscape and Arial installed. The illustrations are AI-generated schematics, not study observations.
