@@ -11,6 +11,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 CHECKS = {
+    "Thresholds/check_selection.py": (),
+    "Thresholds/check.py": (),
+    "Transfer/check.py": (),
     "Code/check_families.py": (),
     "Spatial/check.py": ("workbook",),
     "Harmonized/check_harmonized.py": ("workbook",),
@@ -41,7 +44,7 @@ def stage(source, work):
         if source not in path.parents or not path.is_file():
             raise SystemExit(f"Invalid or missing analysis input: {name}")
         relative = path.relative_to(source)
-        if relative.parts[0] in {"Checks", "Example"} or "Phases" in relative.parts:
+        if relative.parts[0] in {"Checks", "Example"} or ("Phases" in relative.parts and path.name!="frozen_atlases.json"):
             continue
         if path.suffix.lower() not in {".csv", ".tsv", ".gz", ".json", ".xlsx", ".png"}:
             continue
@@ -80,7 +83,7 @@ def main():
             print(f"Checking {script}", flush=True)
             command = [sys.executable, "-B", "-X", "utf8", script]
             command.extend(values.get(key, key) for key in keys)
-            log = out / ("spatial.log" if script == "Spatial/check.py" else Path(script).stem + ".log")
+            log = out / ("spatial.log" if script == "Spatial/check.py" else script.split("/")[0]+"_verify.log" if script in ("Thresholds/check.py","Transfer/check.py") else Path(script).stem + ".log")
             with log.open("wb") as stream:
                 result = subprocess.run(command, cwd=work, env=env,
                                         stdout=stream, stderr=subprocess.STDOUT)
