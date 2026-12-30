@@ -1,4 +1,4 @@
-"""Generate S99 to S102 from the deposited benchmark inputs and S94."""
+"""Generate S99 to S104 from the benchmark inputs, S91 and S94."""
 
 from pathlib import Path
 from itertools import product
@@ -120,7 +120,7 @@ if __name__ == "__main__":
                     **row,
                     panel=panel,
                     markers=int(num),
-                    **weighted(counts, g.source.to_numpy())
+                    **weighted(counts, g.source.to_numpy()),
                 )
             )
             if panel == "common":
@@ -146,7 +146,7 @@ if __name__ == "__main__":
                     shift_lo=lo,
                     shift_hi=hi,
                     loo_passes=sum(drop),
-                    loo_changed=sum(drop != status)
+                    loo_changed=sum(drop != status),
                 )
             )
     for model in ["MCF7", "Matrix"]:
@@ -170,3 +170,58 @@ if __name__ == "__main__":
     save(intervals, "S100_donor_uncertainty")
     save(overlap, "S101_gene_overlap")
     save(panels, "S102_marker_panels")
+
+    # Omit one ordered fraction pair, retaining equal weights on the other eight.
+    s91 = pd.read_table(
+        next((P.parent / "Tables").glob("S91_*.tsv")), float_precision="round_trip"
+    )
+    diagnostics = []
+    for (atlas, model, recipe), g in s91.groupby(["atlas", "model", "recipe"]):
+        pairs = g.set_index("method", verify_integrity=True)
+        delta = {}
+        for i, j in product([20, 50, 80], repeat=2):
+            col = f"target{i}_comparator{j}"
+            delta[i, j] = pairs.loc["adjusted", col] - pairs.loc["raw", col]
+        pooled = np.mean(list(delta.values()))
+        for (i, j), value in delta.items():
+            remaining = np.mean([v for k, v in delta.items() if k != (i, j)])
+            diagnostics.append(
+                dict(
+                    atlas=atlas,
+                    model=model,
+                    recipe=recipe,
+                    omitted_target_pct=i,
+                    omitted_comparator_pct=j,
+                    omitted_change_pp=100 * value,
+                    pooled_change_pp=100 * pooled,
+                    retained_change_pp=100 * remaining,
+                    retained_positive=int(remaining > 0),
+                )
+            )
+    save(diagnostics, "S103_fraction_influence")
+
+    # Same score, model and collection for both outcomes. Compare before rounding.
+    fixed = valid[(valid.share == 0.5) & (valid.recipe == "Equal")]
+    joint = []
+    for (model, atlas, score), g in fixed.groupby(["model", "atlas", "score"]):
+        by = g.set_index("method", verify_integrity=True)
+        raw, adj = by.loc["raw"], by.loc["adjusted"]
+        drop = raw.median_shift - adj.median_shift
+        change = adj.pooled - raw.pooled
+        joint.append(
+            dict(
+                model=model,
+                atlas=atlas,
+                score=score,
+                raw_order_pct=100 * raw.pooled,
+                adjusted_order_pct=100 * adj.pooled,
+                order_change_pp=100 * change,
+                raw_shift=raw.median_shift,
+                adjusted_shift=adj.median_shift,
+                shift_reduction=drop,
+                smaller_shift=int(drop > 0),
+                lower_ordering=int(change < 0),
+                smaller_shift_and_lower_ordering=int(drop > 0 and change < 0),
+            )
+        )
+    save(joint, "S104_paired_outcomes")

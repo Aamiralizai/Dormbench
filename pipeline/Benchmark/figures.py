@@ -21,7 +21,7 @@ parser.add_argument(
     "--tables",
     type=Path,
     default=root.parent / "Tables",
-    help="Directory containing S91, S94, S95, S96 and S100",
+    help="Directory containing S91, S94, S95, S96, S100, S103 and S104",
 )
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
@@ -36,6 +36,8 @@ def t(n):
     return pd.read_table(files[0], float_precision="round_trip")
 
 
+influence = t(103)
+joint = t(104).set_index(["atlas", "model", "score"], verify_integrity=True)
 grid = (
     t(95)
     .query("share==0.5 and floor==0.8", engine="python")
@@ -269,6 +271,28 @@ green = "#007559"
 slate = "#455E76"
 
 
+def label_color(bg):
+    # Choose the text with greater contrast using linear-light luminance.
+    def luminance(color):
+        a = np.array(mpl.colors.to_rgb(color))
+        return np.dot(
+            np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4),
+            [0.2126, 0.7152, 0.0722],
+        )
+
+    level = luminance(bg)
+    if 1.05 / (level + 0.05) >= 4.5:
+        return white
+    return ink if (level + 0.05) / (luminance(ink) + 0.05) >= 4.5 else "#000000"
+
+
+def point_label(group, score, label, row):
+    if group == ("HTAPP", "MCF7") and score == "Latency":
+        count, total = int(row.target_calls), int(row.decisions_per_group)
+        return f"{label}  {count}/{total} ({100*count/total:.2f}%)"
+    return label
+
+
 def render():
     page()
     head(8, 15, "A", "TRADITIOM classification at 50% background RNA", indigo)
@@ -321,7 +345,7 @@ def render():
         )
 
     for j, r in enumerate(recipes):
-        yy = 264 + j * 145
+        yy = 264 + j * 139
         text(11, yy - 17, r, 9.8, indigo, True)
         for i, v in enumerate(fractions):
             right(58, yy + 4 + 26 * i, v, 9.5, grey)
@@ -340,22 +364,22 @@ def render():
                         y,
                         signed(v),
                         9.4,
-                        white if v > 50 or v < -12 else ink,
+                        label_color(cmap(v)),
                         v >= 50,
                     )
             row = h.loc[group + (r,)]
-            center(xs[k], yy + 82, signed(row.change * 100, 2), 10.2, ink, True)
+            center(xs[k], yy + 79, signed(row.change * 100, 2), 10.2, ink, True)
             center(
                 xs[k],
-                yy + 97,
+                yy + 93,
                 f"[{signed(row.lo*100)}, {signed(row.hi*100)}]",
                 9.15,
                 grey,
             )
-        right(58, yy + 82, "Pooled", 9.4, ink, True)
-        right(58, yy + 97, "95% CI", 9.1, grey)
+        right(58, yy + 79, "Pooled", 9.4, ink, True)
+        right(58, yy + 93, "95% CI", 9.1, grey)
         if j == 0:
-            line(10, 374, 509, 374)
+            line(10, 370, 509, 370)
     for x in range(220):
         v = (x - 40) * 0.5
         box(145 + x, 525, 1.05, 6, cmap(v))
@@ -366,9 +390,22 @@ def render():
     center(
         260,
         562,
-        "Maps show equal or observed lineage shares. Pooled intervals use paired donor resampling.",
+        "Colour limits are −20 and +90 points. The symbol ≈0 indicates a nonzero value rounded to zero.",
         9.35,
         grey,
+    )
+    # S103 reports all omissions. Count settings with a positive retained mean.
+    subset = influence.query("omitted_target_pct==20 and omitted_comparator_pct==80")
+    assert len(subset) == 8
+    before = int((subset.pooled_change_pp > 0).sum())
+    after = int((subset.retained_change_pp > 0).sum())
+    center(
+        260,
+        514,
+        f"Ordering improved in {before}/8 settings overall and {after}/8 without the 20% target and 80% comparator pair.",
+        9.35,
+        ink,
+        True,
     )
     save("S11")
     page()
@@ -381,7 +418,7 @@ def render():
         grey,
     )
     diamond(33, 54, 4.3, green)
-    text(44, 54, "Both criteria met", 9.7, green, True)
+    text(44, 54, "Both met by estimate", 9.7, green, True)
     dot(158, 54, 3.4, white, slate, 1.45)
     text(168, 54, "One or both missed", 9.7, slate, True)
     text(292, 54, "Comparator ≤5% and target ≥80%", 9.55, ink, True)
@@ -389,7 +426,7 @@ def render():
     lab = [
         [(99, 54), (86, 73), (41, 99), (134, 18), (56, 5)],
         [(69, 76), (108, 51), (55, 109), (31, 3), (43, 20)],
-        [(108, 49), (64, 13), (12, 58), (183, 29), (100, 7)],
+        [(108, 49), (64, 13), (12, 69), (183, 29), (100, 7)],
         [(77, 53), (133, 24), (18, 83), (76, 3), (28, 15)],
     ]
     for k, group in enumerate(groups):
@@ -432,7 +469,7 @@ def render():
             xx = x0 + tx
             yy = y0 + ty
             c = green if a.passes else slate
-            label = names[s] if k != 2 or s != 2 else "Latency  79.86%"
+            label = point_label(group, scores[s], names[s], a)
             side = "right" if xx < x else "left"
             line(x, y, xx + (2 if side == "right" else -2), yy, c, 0.7, zorder=2)
             if a.passes:
@@ -453,26 +490,56 @@ def render():
         260, 424, "Comparator high calls (%) on a square root scale", 10.1, ink, True
     )
     line(7, 441, 513, 441)
-    head(8, 461, "B", "Ordering and score displacement across four settings", indigo)
-    text(
-        28,
-        480,
-        "Ranges of point estimates across the two models and two background sources",
-        9.7,
-        grey,
-    )
+    head(8, 457, "B", "Ordering and displacement across four settings", indigo)
+    text(10, 475, "Ranges across settings", 9.3, grey)
+    for j, lab in enumerate(
+        [
+            "Raw ordering (%)",
+            "Adjusted ordering (%)",
+            "Shift reduction",
+            "Both outcomes*",
+        ]
+    ):
+        text(10, 495 + 17 * j, lab, 9.45, indigo if j == 1 else ink, j == 1)
+    line(9, 484, 510, 484)
     for i, lab0 in enumerate(names):
-        x = 63 + i * 99
-        center(x, 504, lab0, 10, ink, True)
-        a = [order(k, i) for k in range(4)]
-        b = [rate(k, i).shift_reduction for k in range(4)]
-        center(x, 523, f"{min(a):.1f}–{max(a):.1f}%", 10.4, indigo, True)
-        center(x, 542, signed(min(b), 3) + " to " + signed(max(b), 3), 9.35, ink)
+        x = 151 + i * 81
+        center(x, 475, lab0, 9.75, ink, True)
+        a = joint.xs(scores[i], level="score")
+        assert len(a) == 4
+        for group in groups:
+            row = a.loc[group]
+            np.testing.assert_allclose(
+                [row.raw_order_pct, row.adjusted_order_pct, row.shift_reduction],
+                [
+                    100 * g.loc[group + (scores[i], "raw")].pooled,
+                    100 * g.loc[group + (scores[i], "adjusted")].pooled,
+                    z.loc[group + (scores[i],)].shift_reduction,
+                ],
+                atol=1e-9,
+            )
+        for j, v in enumerate([a.raw_order_pct, a.adjusted_order_pct]):
+            msg = (
+                f"{v.min():.2f}–{v.max():.2f}"
+                if v.min() != v.max()
+                else f"{v.min():.2f}"
+            )
+            center(x, 495 + 17 * j, msg, 9.5, indigo if j else ink, j == 1)
+        b = a.shift_reduction
+        center(x, 529, signed(b.min(), 3) + " to " + signed(b.max(), 3), 9.2, ink)
+        center(
+            x,
+            546,
+            f"{int(a.smaller_shift_and_lower_ordering.sum())}/4",
+            9.7,
+            indigo,
+            True,
+        )
     center(
         260,
-        563,
-        "Blue gives adjusted ordering. The line below gives the reduction in median absolute shift in score units.",
-        9.3,
+        564,
+        f"* Smaller median absolute shift and lower ordering in the same setting ({int(joint.smaller_shift_and_lower_ordering.sum())}/20 overall).",
+        9.45,
         grey,
     )
     save("S12")

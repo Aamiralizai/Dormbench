@@ -16,7 +16,7 @@ def t(n):
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, "-B", str(P / "benchmark.py"), tmp], check=True)
     subprocess.run([sys.executable, "-B", str(P / "sensitivity.py"), tmp], check=True)
-    for n in range(93, 103):
+    for n in range(93, 105):
         (f,) = Path(tmp).glob("S%d_*" % n)
         pd.testing.assert_frame_equal(
             t(n), pd.read_table(f), check_dtype=False, atol=1e-9, rtol=1e-9
@@ -162,3 +162,81 @@ assert (
 print(
     "PASS inclusive count boundaries, all donor omissions and order invariance, fraction pairs and study weighting"
 )
+
+# Independent check of all ordered pair deletions using the S96 pooled estimate.
+a = t(103)
+assert (
+    len(a) == 72
+    and not a.duplicated(
+        ["atlas", "model", "recipe", "omitted_target_pct", "omitted_comparator_pct"]
+    ).any()
+)
+index = ["atlas", "model", "recipe"]
+p = t(96).query('method=="adjusted"').set_index(index)
+original = t(91).set_index(index + ["method"])
+for r in a.itertuples():
+    key = r.atlas, r.model, r.recipe
+    col = f"target{r.omitted_target_pct}_comparator{r.omitted_comparator_pct}"
+    pair = 100 * (
+        original.loc[key + ("adjusted",), col] - original.loc[key + ("raw",), col]
+    )
+    pooled = 100 * p.loc[key, "change"]
+    np.testing.assert_allclose(
+        [r.pooled_change_pp, r.omitted_change_pp, r.retained_change_pp],
+        [pooled, pair, (9 * pooled - pair) / 8],
+        rtol=0,
+        atol=1e-8,
+    )
+    assert r.retained_positive == int(r.retained_change_pp > 0)
+assert a.groupby(
+    ["omitted_target_pct", "omitted_comparator_pct"]
+).retained_positive.sum().tolist() == [8, 8, 1, 8, 8, 7, 8, 8, 8]
+
+# Rebuild raw and adjusted ordering directly from all cross-background comparisons.
+joint = t(104)
+assert len(joint) == 20 and not joint.duplicated(["model", "atlas", "score"]).any()
+for row in joint.itertuples():
+    v = d[
+        (d.model == row.model)
+        & (d.atlas == row.atlas)
+        & (d.score == row.score)
+        & (d.recipe == "Equal")
+        & (d.share == 0.5)
+    ]
+    q = params.loc[row.model, row.score]
+    pure = q.iloc[-6:].to_numpy()
+    raw = v.filter(regex="^raw[1-6]$").to_numpy()
+    adj = raw - q.beta * v.filter(regex="^est[1-6]$").to_numpy()
+
+    def measures(x):
+        diff = x[:, 3:].ravel()[:, None] - x[:, :3].ravel()[None, :]
+        return 100 * ((diff > 0) + 0.5 * (diff == 0)).mean(), np.median(
+            np.median(abs(x - pure), axis=1)
+        )
+
+    ro, rs = measures(raw)
+    ao, ad = measures(adj)
+    np.testing.assert_allclose(
+        [
+            row.raw_order_pct,
+            row.adjusted_order_pct,
+            row.order_change_pp,
+            row.raw_shift,
+            row.adjusted_shift,
+            row.shift_reduction,
+        ],
+        [ro, ao, ao - ro, rs, ad, rs - ad],
+        atol=1e-8,
+        rtol=0,
+    )
+    assert (
+        row.smaller_shift,
+        row.lower_ordering,
+        row.smaller_shift_and_lower_ordering,
+    ) == (int(ad < rs), int(ao < ro), int(ad < rs and ao < ro))
+assert (
+    joint.smaller_shift.sum(),
+    joint.lower_ordering.sum(),
+    joint.smaller_shift_and_lower_ordering.sum(),
+) == (19, 19, 18)
+print("PASS all 72 fraction omissions and 20 joint comparisons")
