@@ -16,7 +16,11 @@ def digest(f):
 for n,h in lookup.items():
  if n==wu or n.endswith('.h5ad') or n.startswith(('GSE164428','GSE182606','hgnc_complete','hallmark.gmt')):
   f=I/n;value=digest(f);print(n,value,flush=True)
-  if not n.startswith('hgnc'):assert value==h,n
+  if n.startswith('hgnc'):
+   expected='fc4222387a3a348f28f535ceb61155ac4924812ce980af51b7a36c9db09a2165'
+   if value!=expected:
+    raise ValueError(f'HGNC snapshot mismatch. Expected {expected}, got {value}. Use the recorded replay snapshot. See Cutoffs/README.md for verification from stored inputs.')
+  else:assert value==h,n
   if n!=wu and not n.endswith('.h5ad'):shutil.copy2(f,data/n)
 shutil.copy2(next((root/'Tables').glob('S61_*')),out/'development_classes.tsv')
 shutil.copy2(code/'DormBench_Phase05/src/00_aggregate.py',src)

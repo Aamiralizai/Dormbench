@@ -19,7 +19,7 @@ python -m pip install -r pipeline/requirements.txt
 python pipeline/run.py Supplement/DormBench_Analysis Supplement/DormBench_BIB_Supplementary_Tables.xlsx reports
 ```
 
-Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 20 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository. The runner expects the supplement containing digital tables S47–S98.
+Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 20 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository. The runner expects the supplement containing digital tables S47–S102.
 
 | Question | Where to look |
 |---|---|
@@ -69,9 +69,11 @@ The Matched plotter writes S2, S3, S6 and S8 as PDF, editable SVG, 600 dpi PNG a
 
 ## Transfer of score cutoffs and interpretation
 
-See [Benchmark](Benchmark/README.md) for the post hoc comparison of five scores and two short gene lists, the joint performance criteria, paired uncertainty and calibration, library and study sensitivity in S93–S98. With the study inputs in place run the following from the analysis directory. Figures S11 and S12 use Matplotlib 3.10.6.
+See [Benchmark](Benchmark/README.md) for the post hoc comparison of five scores and two short gene lists, the joint performance criteria, paired uncertainty and calibration, library and study sensitivity in S93–S102. With the study inputs in place run the following from the analysis directory. Figures S11 and S12 use Matplotlib 3.10.6.
 
 ```
 python Benchmark/check_benchmark.py
 python Benchmark/figures.py artwork
 ```
+
+S99 compares mixtures. S100 reports donor intervals and omissions. S101 counts mapped gene overlap. S102 compares score-specific and common calibration markers. See Benchmark/README.md for inputs and commands. The base requirements include Matplotlib for rendering S11 and S12. The offline checks use deposited data. Full expression replay requires external source files and a matching HGNC snapshot.

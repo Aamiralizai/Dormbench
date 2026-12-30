@@ -44,6 +44,6 @@ d=pd.read_table(next((root/'Tables').glob('S79_*')))
 assert len(p)==len(d)
 eq(p.delta,d.delta)
 reg=pd.read_table(root/'Tables/Index.tsv')
-assert list(reg.Table)==['S'+str(i) for i in range(47,99)]
+assert list(reg.Table)==['S'+str(i) for i in range(47,103)]
 for _,r in reg.iterrows():assert len(pd.read_table(root/'Tables'/r.Filename))==int(r.Rows),r.Filename
 print('Checked all digital table row counts and S79 paired deltas.')

@@ -39,13 +39,28 @@ plt.rcParams.update(
 
 
 def txt(x, y, s, size=8, c=navy, b=False, ha="left"):
-    f.text(x, y, s, fontsize=size, color=c, weight="bold" if b else "normal", ha=ha, va="center")
+    f.text(
+        x,
+        y,
+        s,
+        fontsize=size,
+        color=c,
+        weight="bold" if b else "normal",
+        ha=ha,
+        va="center",
+    )
 
 
 def box(x, y, w, h, color):
     f.add_artist(
         mp.Rectangle(
-            (x, y), w, h, transform=f.transFigure, facecolor=color, edgecolor="none", zorder=-2
+            (x, y),
+            w,
+            h,
+            transform=f.transFigure,
+            facecolor=color,
+            edgecolor="none",
+            zorder=-2,
         )
     )
 
@@ -65,25 +80,36 @@ def output(name):
     plt.close(f)
 
 
-f = plt.figure(figsize=(7.12, 6.45))
+f = plt.figure(figsize=(6.4, 7.38))
 g = t(95)
 h = t(96)
-txt(0.018, 0.964, "A   Settings meeting both call criteria at 50% background RNA", 10, navy, True)
+txt(0.018, 0.964, "A   TRADITIOM classifications at 50% background RNA", 10, navy, True)
 txt(
     0.018,
     0.919,
-    "Columns give the maximum high-call rate without target. Rows give the minimum with full target.",
-    7.6,
+    "Columns set the comparator ceiling. Rows set the target floor.",
+    8.6,
     grey,
 )
 palette = ["#F0F4F6", "#C6E8E1", "#80CABC", "#248C83", "#005C59"]
 for i, (method, label) in enumerate(
-    zip(["raw", "adjusted", "known"], ["Unadjusted", "Marker estimate", "Known fraction"])
+    zip(
+        ["raw", "adjusted", "known"],
+        ["Unadjusted", "Marker estimate", "Known fraction"],
+    )
 ):
     x = 0.23 + i * 0.251
     txt(x + 0.104, 0.866, label, 8.5, navy, True, "center")
     for j in range(3):
-        txt(x + 0.034 + 0.069 * j, 0.826, ["5%", "10%", "15%"][j], 8, grey, False, "center")
+        txt(
+            x + 0.034 + 0.069 * j,
+            0.826,
+            ["5%", "10%", "15%"][j],
+            8,
+            grey,
+            False,
+            "center",
+        )
     for r, recipe in enumerate(["Equal", "Observed"]):
         y = 0.782 - 0.187 * r
         if not i:
@@ -105,7 +131,15 @@ for i, (method, label) in enumerate(
                 v = int(a.iloc[0].passed)
                 xx = x + j * 0.069
                 box(xx, yy - 0.023, 0.066, 0.046, palette[v])
-                txt(xx + 0.033, yy, f"{v}/4", 8, "white" if v > 2 else navy, True, "center")
+                txt(
+                    xx + 0.033,
+                    yy,
+                    f"{v}/4",
+                    8,
+                    "white" if v > 2 else navy,
+                    True,
+                    "center",
+                )
                 if k == 1 and j == 0:
                     f.add_artist(
                         mp.Rectangle(
@@ -121,15 +155,22 @@ for i, (method, label) in enumerate(
 txt(
     0.018,
     0.435,
-    "Orange outlines mark the original 5% and 80% criteria. The score cutoffs stay fixed.",
-    7.7,
+    "Outlines mark the 5% ceiling and 80% floor. Each split keeps its cutoff.",
+    8.6,
     gold,
 )
 box(0.018, 0.404, 0.964, 0.002, line)
-txt(0.018, 0.368, "B   Change in ordering across 20%, 50% and 80% background RNA", 10, navy, True)
+txt(
+    0.018,
+    0.368,
+    "B   TRADITIOM ordering across equally weighted RNA fractions",
+    10,
+    navy,
+    True,
+)
 for i, recipe in enumerate(["Equal", "Observed"]):
-    x = 0.187 + i * 0.418
-    ax = f.add_axes([x, 0.104, 0.355, 0.184])
+    x = 0.195 + i * 0.418
+    ax = f.add_axes([x, 0.116, 0.355, 0.174])
     txt(x + 0.177, 0.321, recipe + " shares", 8.4, navy, True, "center")
     ax.set_xlim(-6, 15)
     ax.set_ylim(-0.5, 3.5)
@@ -141,111 +182,169 @@ for i, recipe in enumerate(["Equal", "Observed"]):
     )
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.tick_params(length=0, pad=3, labelsize=7.6)
+    ax.tick_params(length=0, pad=3, labelsize=8.6)
     ax.grid(axis="x", c=line, lw=0.55)
     ax.set_axisbelow(True)
     for j, (at, model) in enumerate(
-        [("Global", "MCF7"), ("Global", "Matrix"), ("HTAPP", "MCF7"), ("HTAPP", "Matrix")]
+        [
+            ("Global", "MCF7"),
+            ("Global", "Matrix"),
+            ("HTAPP", "MCF7"),
+            ("HTAPP", "Matrix"),
+        ]
     ):
         a = h[
-            (h.method == "adjusted") & (h.recipe == recipe) & (h.atlas == at) & (h.model == model)
+            (h.method == "adjusted")
+            & (h.recipe == recipe)
+            & (h.atlas == at)
+            & (h.model == model)
         ].iloc[0]
         ax.plot([100 * a.lo, 100 * a.hi], [3 - j] * 2, color=teal, lw=1.6)
         ax.plot(a.change * 100, 3 - j, "o", ms=5, c=teal)
+
 txt(
-    0.55,
-    0.027,
-    "Marker adjustment minus raw ordering (percentage points, 95% donor intervals)",
-    7.7,
+    0.57,
+    0.047,
+    "Marker adjusted minus raw ordering (percentage points)",
+    8.8,
+    navy,
+    True,
+    "center",
+)
+txt(
+    0.57,
+    0.018,
+    "20%, 50% and 80% background RNA with pointwise 95% donor intervals",
+    8.2,
     grey,
     False,
     "center",
 )
 output("S11")
-f = plt.figure(figsize=(7.12, 6.6))
-a = t(94)
-a = a[(a.recipe == "Equal") & (a.share == 0.5)]
-names = {
-    "TRADITIOM": "TRADITIOM",
-    "PreAdapted": "PreAdapted",
-    "Latency": "Latency",
-    "InvG2M": "Inverse G2M",
-    "InvE2F": "Inverse E2F",
-    "NR2F1": "NR2F1 axis",
-    "Quiescence": "Quiescence",
-}
-txt(0.012, 0.961, "Model mixtures with equal lineage shares at 50% background RNA", 10, navy, True)
+f = plt.figure(figsize=(6.4, 7.48))
+g = t(94).query("recipe=='Equal' and share==0.5")
+h = t(100).set_index(["atlas", "model", "score"])
+sets = [
+    ("Global", "MCF7"),
+    ("Global", "Matrix"),
+    ("HTAPP", "MCF7"),
+    ("HTAPP", "Matrix"),
+]
+scores = [
+    "TRADITIOM",
+    "PreAdapted",
+    "Latency",
+    "InvG2M",
+    "InvE2F",
+    "NR2F1",
+    "Quiescence",
+]
+names = [
+    "TRADITIOM",
+    "PreAdapted",
+    "Latency",
+    "Inverse G2M",
+    "Inverse E2F",
+    "NR2F1 axis",
+    "Quiescence",
+]
+txt(0.012, 0.973, "Equal lineage shares at 50% background RNA", 11, navy, True)
+txt(0.012, 0.932, "Panel A", 9.8, navy, True)
+txt(0.012, 0.902, "Panel B", 9.8, navy, True)
+txt(0.155, 0.932, "Raw minus adjusted median absolute shift in score units", 8.7, grey)
+txt(0.155, 0.902, "Darker blue indicates greater ordering across backgrounds", 8.7, grey)
+for i, x in enumerate([0.192, 0.607]):
+    txt(
+        x + 0.19,
+        0.852,
+        ["A    Shift reduction", "B    Ordering (%)"][i],
+        9.6,
+        teal,
+        True,
+        "center",
+    )
+    for j in range(4):
+        cx = x + 0.047 + j * 0.095
+        if not j % 2:
+            txt(cx + 0.0475, 0.815, sets[j][0], 8.9, navy, True, "center")
+        txt(cx, 0.783, sets[j][1], 8.2, grey, False, "center")
+        for k, score in enumerate(scores):
+            yy = 0.746 - 0.044 * k - (0.017 if k > 4 else 0)
+            if i == j == 0:
+                txt(0.011, yy, names[k], 8.55, navy, k < 5)
+            a, m = sets[j]
+            rows = g[(g.score == score) & (g.atlas == a) & (g.model == m)].set_index(
+                "method"
+            )
+            label = "NA"
+            bg = "#E8EAEC"
+            fg = grey
+            if len(rows):
+                if i == 0:
+                    val = (
+                        rows.loc["raw", "median_shift"]
+                        - rows.loc["adjusted", "median_shift"]
+                    )
+                    label = f"{val:.3f}".replace("-", "−")
+                    bg = "#DCF0EA" if val > 0 else "#FAE4D7"
+                    fg = teal if val > 0 else gold
+                else:
+                    val = rows.loc["adjusted", "pooled"]
+                    label = f"{100*val:.1f}"
+                    bg = plt.cm.Blues(0.055 + 0.29 * np.clip((val - 0.7) / 0.3, 0, 1))
+                    fg = navy
+            box(cx - 0.046, yy - 0.0205, 0.092, 0.041, bg)
+            txt(cx, yy, label, 8.45, fg, False, "center")
+box(0.01, 0.539, 0.98, 0.0018, line)
 txt(
     0.012,
-    0.915,
-    "Marker adjustment uses a separate calibration for each score. Columns show four model and collection pairs.",
-    7.1,
+    0.416,
+    "Positive values in A indicate smaller shifts. NA indicates low coverage.",
+    8.55,
     grey,
 )
-sets = [("Global", "MCF7"), ("Global", "Matrix"), ("HTAPP", "MCF7"), ("HTAPP", "Matrix")]
-for k, (lab, desc) in enumerate(
-    [
-        ("A   Reduction in median absolute shift", "Raw minus adjusted"),
-        ("B   Ordering across backgrounds", "Adjusted (%)"),
-        ("C   Fixed cutoffs", "Criteria met"),
-    ]
-):
-    x = [0.188, 0.468, 0.748][k]
-    step = 0.061
-    txt(x + 0.122, 0.848, lab.split("   ")[0], 10, teal, True, "center")
-    txt(x + 0.122, 0.804, lab.split("   ")[1], 7, navy, True, "center")
-    txt(x + 0.122, 0.765, desc, 7.5, grey, False, "center")
-    for j, at in enumerate(["Global", "HTAPP"]):
-        txt(x + 0.061 + 0.122 * j, 0.704, at, 7.6, navy, True, "center")
-        box(x + 0.122 * j, 0.68, 0.118, 0.002, line)
-    for j, (at, model) in enumerate(sets):
-        xx = x + j * step
-        txt(xx + 0.029, 0.654, model, 6.8, grey, False, "center")
-        for i, (score, label) in enumerate(names.items()):
-            yy = 0.599 - i * 0.056 - (0.038 if i >= 5 else 0)
-            if k == j == 0:
-                txt(0.009, yy, label, 7.7, navy, i == 0)
-            q = a[(a.model == model) & (a.atlas == at) & (a.score == score)].set_index("method")
-            if q.empty:
-                val = "NA"
-                color = "#EFF1F3"
-            elif k == 0:
-                d = q.loc["raw", "median_shift"] - q.loc["adjusted", "median_shift"]
-                val = f"{d:.3f}".replace("-", "−")
-                color = "#D2EEE9" if d > 0 else "#FBE0CB"
-            elif k == 1:
-                d = q.loc["adjusted", "pooled"]
-                val = f"{100*d:.1f}"
-                color = "#DFEAF9" if d >= 0.9 else "#F0F4F7"
-            elif i >= 5:
-                val = "—"
-                color = "#EFF1F3"
-            else:
-                val = "Yes" if q.loc["adjusted", "passes"] == 1 else "No"
-                color = "#D2EEE9" if val == "Yes" else "#F9E8DC"
-            box(xx, yy - 0.026, 0.058, 0.052, color)
-            txt(xx + 0.029, yy, val, 6.75, navy, False, "center")
-txt(0.009, 0.309, "Short gene lists", 7.3, grey, True)
-box(0.187, 0.31, 0.799, 0.002, line)
+box(0.01, 0.391, 0.98, 0.002, line)
+txt(0.012, 0.357, "C   High calls at each split’s training midpoint", 10, navy, True)
 txt(
-    0.01,
-    0.131,
-    "A   Positive values indicate smaller shifts. Absolute changes depend on the scale of each score.",
-    7.55,
+    0.012,
+    0.324,
+    "Each pair gives comparator and target rates (%) after marker adjustment.",
+    8.55,
     grey,
 )
+for j, (atlas, model) in enumerate(sets):
+    cx = 0.29 + 0.2 * j
+    if not j % 2:
+        txt(
+            cx + 0.1,
+            0.282,
+            atlas + ("   (75 donors)" if not j else "   (16 donors)"),
+            9,
+            navy,
+            True,
+            "center",
+        )
+    txt(cx, 0.251, model, 8.65, grey, False, "center")
+    for k, score in enumerate(scores[:5]):
+        a = h.loc[atlas, model, score]
+        yy = 0.213 - k * 0.039
+        if not j:
+            txt(0.011, yy, names[k], 8.55, navy, True)
+        box(cx - 0.098, yy - 0.018, 0.196, 0.036, teal if a.passes else "#EEF3F6")
+        txt(
+            cx,
+            yy,
+            f"{100*a.zero:.2f} / {100*a.full:.2f}",
+            8.8,
+            "white" if a.passes else navy,
+            bool(a.passes),
+            "center",
+        )
 txt(
-    0.01,
-    0.089,
-    "B   Each target is compared with every comparator. Blue marks at least 90% correct ordering before rounding.",
-    7.15,
-    grey,
-)
-txt(
-    0.01,
-    0.047,
-    "C   Yes requires ≤5% high calls without target and ≥80% with full target. NA indicates low coverage. A dash means untested.",
-    6.85,
-    grey,
+    0.011,
+    0.016,
+    "Teal marks comparator ≤5% and target ≥80% before rounding. See S100 for intervals.",
+    8.15,
+    teal,
 )
 output("S12")

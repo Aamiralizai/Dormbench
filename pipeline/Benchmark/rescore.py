@@ -64,10 +64,19 @@ locks = json.loads((run / "config/frozen_atlases.json").read_text())["panels"]
 # Fixed orientations. Short lists are reported separately, without classification.
 sets["NR2F1"] = (arms["NR2F1_axis", "up"], set())
 sets["Quiescence"] = tuple(arms["Quiescence_core", i] for i in ("up", "down"))
-labels = ["TRADITIOM", "PreAdapted", "Latency", "InvG2M", "InvE2F", "NR2F1", "Quiescence"]
+labels = [
+    "TRADITIOM",
+    "PreAdapted",
+    "Latency",
+    "InvG2M",
+    "InvE2F",
+    "NR2F1",
+    "Quiescence",
+]
 stats = []
 scores = []
 membership = []
+shared = []
 for model in ("MCF7", "Matrix"):
     ix, predict = check(model, available, locks[model])
     pure = unit(anchors(model).loc[ix].values.T)
@@ -86,7 +95,9 @@ for model in ("MCF7", "Matrix"):
                 continue
             hit = ix.isin(genes)
             n = int(hit.sum())
-            passed &= n >= 0.6 * len(genes) and (n >= 20 or name in ["NR2F1", "Quiescence"])
+            passed &= n >= 0.6 * len(genes) and (
+                n >= 20 or name in ["NR2F1", "Quiescence"]
+            )
             w[hit] += sign / n
             for gene in sorted(genes):
                 membership.append([model, name, arm, gene, int(gene in ix)])
@@ -99,18 +110,36 @@ for model in ("MCF7", "Matrix"):
     A = np.stack(weights_all, axis=1)
     L = np.stack(marker_sets, axis=1).astype(float)
 
+    # Hold the background marker set constant across the five classification scores.
+    common = L[:, :5].all(axis=1)
+    assert eligible_scores[:5] == labels[:5] and common.any()
+    low = tum[:, common].sum(axis=1).mean()
+    high = bg_train[:, common].sum(axis=1).mean()
+    assert high > low
+
     def calculate(x):
         return (rankdata(x, axis=-1, method="average") / len(ix)) @ A
 
     unmix = calculate(pure)
-    delta = np.stack([calculate((1 - b) * tum + b * bg_train) - calculate(tum) for b in B])
+    delta = np.stack(
+        [calculate((1 - b) * tum + b * bg_train) - calculate(tum) for b in B]
+    )
     slope = np.einsum("i,ijk->k", np.asarray(B), delta) / (np.dot(B, B) * len(train))
     lo = (tum @ L).mean(axis=0)
     hi = (bg_train @ L).mean(axis=0)
     assert np.all(hi > lo)
     for j, name in enumerate(eligible_scores):
         stats.append(
-            [model, name, len(ix), int(L[:, j].sum()), lo[j], hi[j], slope[j], *unmix[:, j]]
+            [
+                model,
+                name,
+                len(ix),
+                int(L[:, j].sum()),
+                lo[j],
+                hi[j],
+                slope[j],
+                *unmix[:, j],
+            ]
         )
     for lab, (t, meta) in panels.items():
         eligible = select(meta).query("preferred and minimum>=30", engine="python")
@@ -125,6 +154,21 @@ for model in ("MCF7", "Matrix"):
                 background = frac @ arr
                 for b in [0.2, 0.5, 0.8]:
                     x = (1 - b) * pure + b * background
+                    if recipe == "Equal" and b == 0.5:
+                        estimates = np.clip(
+                            (x[:, common].sum(axis=1) - low) / (high - low), 0, 1
+                        )
+                        shared.append(
+                            [
+                                model,
+                                lab,
+                                row.donor,
+                                int(common.sum()),
+                                low,
+                                high,
+                                *estimates,
+                            ]
+                        )
                     raw = calculate(x)
                     est = np.clip((x @ L - lo) / (hi - lo), 0, 1)
                     for j, name in enumerate(eligible_scores):
@@ -143,6 +187,12 @@ for model in ("MCF7", "Matrix"):
                         )
     print(model, len(ix), "features", flush=True)
 for fn, data, cols in [
+    (
+        "common",
+        shared,
+        ["model", "atlas", "donor", "markers", "lo", "hi"]
+        + ["est" + str(i) for i in range(1, 7)],
+    ),
     (
         "parameters",
         stats,
@@ -168,6 +218,13 @@ for fn, data, cols in [
     print(fn, len(df))
 for fn in sorted(I.iterdir()):
     if fn.is_file() and fn.name.endswith(
-        ("counts.tsv.gz", "groups.tsv", "frozen.tsv", "txt", "counts.txt.gz", "ncbi.tsv.gz")
+        (
+            "counts.tsv.gz",
+            "groups.tsv",
+            "frozen.tsv",
+            "txt",
+            "counts.txt.gz",
+            "ncbi.tsv.gz",
+        )
     ):
         print(fn.name, filehash(fn))
