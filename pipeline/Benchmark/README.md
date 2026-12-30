@@ -20,7 +20,13 @@ For full rescoring, complete Cutoffs/prepare_replay.py as documented in Cutoffs/
 5. S97 crosses each Wu omission with removal of one library per model group at 50% equal background. The four remaining holdout pairs each use one training library per group. Refit both marker endpoints and the slope from the remaining Wu donor statistics. Index libraries as in Cutoffs/libraries.tsv. Zero indices and none denote no omission. Compare the 117 combined perturbations per setting with the single-factor perturbations. They share data and are not independent experiments.
 6. S98 gives equal donor weights, equal total weight for each of seven Global studies and omission of each study. Zero and full refer to 50% equal background. Ordering change pools 20%, 50% and 80% equally and uses the same weights for target and comparator backgrounds. HTAPP has one source, precluding a study omission.
 
-S11 displays S95 and S96. S12 uses S94 and S100. Explicitly report proliferation controls and obtain independent cell-fate evidence before interpreting the labels as reversible arrest.
+Figure S11A shows the number of settings meeting the 80% target floor at each comparator ceiling (S95). S11B shows the adjusted minus raw ordering probability in percentage points for each target (row) and comparator (column) background fraction from S91. The colour limits are −20 and +90 points with a neutral centre at zero. The pooled values and pointwise 95% paired donor intervals come from S96. The script checks the mean of all nine cells and the means of the three diagonal and six other cells against S96.
+
+Figure S12A plots comparator and target high calls after marker adjustment with equal lineage shares at 50% background RNA (S100). The horizontal axis uses a square root scale to separate small comparator rates. Green diamonds meet both criteria by unrounded counts. S12B shows the range of adjusted ordering percentages (S94) and the range of raw minus adjusted median absolute shifts (S100) across the four settings. These ranges describe variation across settings. See S100 for donor intervals.
+
+The figure command writes S11 and S12 in PDF, SVG and 600 dpi PNG. For a separate pipeline copy, use `python pipeline/Benchmark/figures.py artwork --tables DormBench_Analysis/Tables` from the directory containing both extracted folders. Arial is used for the study figures. Liberation Sans and DejaVu Sans are fallbacks.
+
+ Explicitly report proliferation controls and obtain independent cell-fate evidence before interpreting the labels as reversible arrest.
 
 ## Sensitivity to mixture design, backgrounds and marker selection
 

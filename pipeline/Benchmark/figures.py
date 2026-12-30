@@ -1,320 +1,482 @@
-"""Render supplementary Figures S11 and S12 from digital tables."""
-
-from pathlib import Path
-import sys, matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+"""Render Figures S11 and S12 from the DormBench digital tables."""
 
 import numpy as np, pandas as pd
+import matplotlib as mpl
 
-T = Path(__file__).resolve().parents[1] / "Tables"
-O = Path(sys.argv[1])
-O.mkdir(parents=True, exist_ok=True)
+mpl.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle, Circle, Polygon
+from pathlib import Path
 
+root = Path(__file__).resolve().parent
+import argparse
+from matplotlib import font_manager
 
-def t(k):
-    return pd.read_table(next(T.glob("S%d_*" % k)))
-
-
-navy = "#182F44"
-grey = "#40576B"
-teal = "#00746D"
-gold = "#AD460B"
-line = "#D7E1E7"
-blue = "#2D579C"
-plt.rcParams.update(
-    {
-        "font.family": "DejaVu Sans",
-        "font.size": 8,
-        "pdf.fonttype": 42,
-        "svg.fonttype": "none",
-        "svg.hashsalt": "DormBench",
-        "text.color": navy,
-        "axes.labelcolor": navy,
-        "xtick.color": grey,
-        "ytick.color": grey,
-    }
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "output", type=Path, help="Destination for PDF, SVG and 600 dpi PNG figures"
 )
+parser.add_argument(
+    "--tables",
+    type=Path,
+    default=root.parent / "Tables",
+    help="Directory containing S91, S94, S95, S96 and S100",
+)
+args = parser.parse_args()
+args.output.mkdir(parents=True, exist_ok=True)
 
 
-def txt(x, y, s, size=8, c=navy, b=False, ha="left"):
-    f.text(
-        x,
-        y,
-        s,
-        fontsize=size,
-        color=c,
-        weight="bold" if b else "normal",
-        ha=ha,
-        va="center",
-    )
-
-
-def output(name):
-    for ext in ["svg", "png", "pdf"]:
-        f.savefig(
-            O / (name + "." + ext),
-            dpi=600,
-            metadata=(
-                {"Date": None}
-                if ext == "svg"
-                else {"CreationDate": None, "ModDate": None} if ext == "pdf" else {}
-            ),
+def t(n):
+    files = list(args.tables.glob(f"S{n}_*.tsv"))
+    if len(files) != 1:
+        raise ValueError(
+            f"Expected one S{n} table in {args.tables}, found {len(files)}"
         )
-    f.savefig(O / (name + "_proof.png"), dpi=135)
-    plt.close(f)
+    return pd.read_table(files[0], float_precision="round_trip")
 
 
-def title(x, y, letter, label):
-    txt(x, y, letter, 12, navy, True)
-    txt(x + 0.039, y, label, 9.35, navy, True)
-
-
-def rule(y):
-    f.add_artist(
-        plt.Line2D([0.016, 0.985], [y, y], transform=f.transFigure, color=line, lw=0.8)
-    )
-
-
-def key(x, y, col, mark, label):
-    f.add_artist(
-        plt.Line2D([x], [y], marker=mark, ms=4.6, color=col, transform=f.transFigure)
-    )
-    txt(x + 0.017, y, label, 8.25, col, True)
-
-
-def axis(x, y, w, h, bounds, ticks, n):
-    ax = f.add_axes([x, y, w, h])
-    ax.set(xlim=bounds, xticks=ticks, ylim=(-0.5, n - 0.5), yticks=[])
-    ax.tick_params(length=2, pad=3, labelsize=8)
-    ax.spines[["left", "right", "top"]].set_visible(False)
-    ax.spines["bottom"].set_color(line)
-    for j in range(n - 1):
-        ax.axhline(j + 0.5, color=line, lw=0.55, zorder=0)
-    return ax
-
-
+grid = (
+    t(95)
+    .query("share==0.5 and floor==0.8", engine="python")
+    .set_index(["method", "recipe", "ceiling"])
+)
+h = t(96).query('method=="adjusted"').set_index(["atlas", "model", "recipe"])
+e = t(91).set_index(["atlas", "model", "recipe", "method"])
+z = t(100).set_index(["atlas", "model", "score"])
+g = (
+    t(94)
+    .query('share==0.5 and recipe=="Equal"')
+    .set_index(["atlas", "model", "score", "method"])
+)
 groups = [
     ("Global", "MCF7"),
     ("Global", "Matrix"),
     ("HTAPP", "MCF7"),
     ("HTAPP", "Matrix"),
 ]
-f = plt.figure(figsize=(6.4, 7.38))
-grid = t(95)
-h = t(96).query("method=='adjusted'").set_index(["atlas", "model", "recipe"])
-title(0.016, 0.97, "A", "TRADITIOM classifications at 50% background RNA")
-for x, lab, c, m in zip(
-    [0.20, 0.455, 0.73],
-    ["Unadjusted", "Marker estimate", "Known fraction"],
-    [grey, gold, teal],
-    ["o", "D", "s"],
-):
-    key(x, 0.92, c, m, lab)
-txt(0.064, 0.875, "Comparator", 8.0, navy, True, "center")
-txt(0.064, 0.852, "ceiling", 8.0, navy, True, "center")
-for i, recipe in enumerate(["Equal", "Observed"]):
-    x = 0.158 + 0.434 * i
-    txt(x + 0.18, 0.863, recipe + " lineage shares", 8.65, navy, True, "center")
-    ax = axis(x, 0.64, 0.36, 0.194, (-0.24, 4.24), range(5), 3)
-    for j, cap in enumerate([0.05, 0.10, 0.15]):
-        if not i:
-            txt(
-                0.064,
-                0.64 + 0.194 * (2.5 - j) / 3,
-                f"{cap:.0%}",
-                8.8,
-                navy,
-                j == 0,
-                "center",
-            )
-        for k, (method, col, symbol) in enumerate(
-            zip(["raw", "adjusted", "known"], [grey, gold, teal], ["o", "D", "s"])
-        ):
-            sub = grid[
-                (grid.recipe == recipe)
-                & (grid.share == 0.5)
-                & (grid.method == method)
-                & (grid.ceiling == cap)
-                & (grid.floor == 0.8)
-            ]
-            assert len(sub) == 1
-            ax.plot(
-                sub.passed.iloc[0],
-                2 - j + (0.26 - k * 0.26),
-                marker=symbol,
-                ms=4.4,
-                c=col,
-            )
-    for v in range(5):
-        ax.axvline(v, color=line, lw=0.45, ls=":", zorder=0)
-txt(
-    0.548,
-    0.575,
-    "Settings meeting both criteria at an 80% target floor",
-    8.6,
-    navy,
-    False,
-    "center",
-)
-rule(0.541)
-title(0.016, 0.505, "B", "Change in TRADITIOM ordering across background fractions")
-key(0.265, 0.458, grey, "o", "Equal lineage shares")
-key(0.596, 0.458, blue, "D", "Observed lineage shares")
-for j, (atlas, model) in enumerate(groups):
-    y = 0.111 + 0.285 * (3.5 - j) / 4
-    txt(0.016, y + 0.01, atlas, 8.4, navy, True)
-    txt(0.016, y - 0.01, model, 8.2, grey)
-for col, (prefix, lab) in enumerate(
-    [
-        ("", "All pairs"),
-        ("matched_", "Same fraction"),
-        ("different_", "Different fractions"),
-    ]
-):
-    x = 0.16 + 0.285 * col
-    txt(x + 0.116, 0.418, lab, 8.5, navy, True, "center")
-    ax = axis(x, 0.111, 0.232, 0.285, (-23, 24), [-20, 0, 20], 4)
-    ax.axvline(0, color=grey, ls="--", lw=0.8)
-    for j, (at, model) in enumerate(groups):
-        for recipe, color, symbol, of in [
-            ("Equal", grey, "o", 0.145),
-            ("Observed", blue, "D", -0.145),
-        ]:
-            row = h.loc[at, model, recipe]
-            lo, point, hi = [row[prefix + n] * 100 for n in ["lo", "change", "hi"]]
-            assert -23 < lo <= point <= hi < 24
-            yy = 3 - j + of
-            ax.plot([lo, hi], [yy] * 2, color=color, lw=1.35)
-            ax.plot(point, yy, symbol, ms=4.2, c=color)
-txt(
-    0.56,
-    0.053,
-    "Marker adjusted minus raw ordering (percentage points)",
-    8.6,
-    navy,
-    False,
-    "center",
-)
-txt(
-    0.56,
-    0.017,
-    "Points show estimates and lines show 95% donor intervals.",
-    8.3,
-    grey,
-    False,
-    "center",
-)
-output("S11")
-
-f = plt.figure(figsize=(6.4, 7.48))
-rates = t(100).set_index(["atlas", "model", "score"])
-g = (
-    t(94)
-    .query('share==0.5 and recipe=="Equal"')
-    .set_index(["atlas", "model", "score", "method"])
-)
 scores = ["TRADITIOM", "PreAdapted", "Latency", "InvG2M", "InvE2F"]
 names = ["TRADITIOM", "PreAdapted", "Latency", "Inverse G2M", "Inverse E2F"]
-title(0.014, 0.971, "A", "Score displacement and ordering")
-title(0.585, 0.971, "B", "High calls at fixed cutoffs")
-key(0.15, 0.921, grey, "o", "Unadjusted")
-key(0.397, 0.921, gold, "D", "Marker estimate")
-f.add_artist(
-    plt.Rectangle(
-        (0.70, 0.91),
-        0.026,
-        0.021,
-        facecolor="#E0F2E9",
-        edgecolor="#A3CABA",
-        transform=f.transFigure,
+recipes = ["Equal", "Observed"]
+caps = [0.05, 0.10, 0.15]
+fractions = [20, 50, 80]
+
+
+def pairs(group, r):
+    d = e.loc[group + (r, "adjusted")]
+    u = e.loc[group + (r, "raw")]
+    return np.array(
+        [
+            [
+                100 * (d[k] - u[k])
+                for b in fractions
+                for k in [f"target{a}_comparator{b}"]
+            ]
+            for a in fractions
+        ]
     )
+
+
+def counts(r):
+    return [int(grid.loc["adjusted", r, c].passed) for c in caps]
+
+
+def rate(k, s):
+    return z.loc[groups[k] + (scores[s],)]
+
+
+def order(k, s):
+    return g.loc[groups[k] + (scores[s], "adjusted")].pooled * 100
+
+
+# Check the nine S91 cells against the paired S96 contrasts before drawing.
+for group in groups:
+    for r in recipes:
+        m = pairs(group, r)
+        row = h.loc[group + (r,)]
+        np.testing.assert_allclose(
+            [m.mean(), np.trace(m) / 3, m[~np.eye(3, dtype=bool)].mean()],
+            [row.change * 100, row.matched_change * 100, row.different_change * 100],
+            atol=1e-7,
+        )
+for r in recipes:
+    assert all(
+        grid.loc["raw", r, c].passed == 0 and grid.loc["known", r, c].passed == 4
+        for c in caps
+    )
+# Check classifications against integer counts before rounding.
+assert len(z) == 20 and (z.shift_reduction > 0).sum() == 19 and z.passes.sum() == 4
+for k in range(4):
+    for j in range(5):
+        a = rate(k, j)
+        np.testing.assert_allclose(
+            [a.zero, a.full],
+            [
+                a.comparator_calls / a.decisions_per_group,
+                a.target_calls / a.decisions_per_group,
+            ],
+            atol=1e-10,
+        )
+        assert a.passes == (
+            (20 * a.comparator_calls <= a.decisions_per_group)
+            and (5 * a.target_calls >= 4 * a.decisions_per_group)
+        )
+        assert (
+            abs(
+                g.loc[groups[k] + (scores[j], "raw")].median_shift
+                - g.loc[groups[k] + (scores[j], "adjusted")].median_shift
+                - a.shift_reduction
+            )
+            < 1e-9
+        )
+W, H = 520, 576
+available = {f.name for f in font_manager.fontManager.ttflist}
+font = next(n for n in ("Arial", "Liberation Sans", "DejaVu Sans") if n in available)
+ink = "#172D3D"
+grey = "#465C6B"
+light = "#CCD8DF"
+pale = "#F1F5F7"
+muted = "#80929D"
+white = "#FFFFFF"
+sea = "#007766"
+mpl.rcParams.update(
+    {
+        "font.family": font,
+        "pdf.fonttype": 42,
+        "svg.fonttype": "none",
+        "svg.hashsalt": "Bench-ink",
+        "text.color": ink,
+        "axes.unicode_minus": True,
+    }
 )
-txt(0.738, 0.921, "Target ranges", 8.2, teal, True)
-spec = [
-    ("Absolute shift", (-0.005, 0.105), [0, 0.05, 0.1]),
-    ("Ordered (%)", (75, 102), [80, 90, 100]),
-    ("Comparator (%)", (-6, 106), [0, 50, 100]),
-    ("Target (%)", (-6, 106), [0, 50, 100]),
-]
-xx = [0.201, 0.394, 0.601, 0.814]
-for i, (head, _, _) in enumerate(spec):
-    txt(xx[i] + 0.076, 0.868, head, 8.3, navy, True, "center")
-for j, (atlas, model) in enumerate(groups):
-    base = 0.676 - 0.194 * j
-    if j:
-        rule(base + 0.164)
-    txt(0.013, base + 0.14, atlas + "   " + model, 8.55, navy, True)
-    for k, name in enumerate(names):
-        txt(0.013, base + 0.12 * (4.5 - k) / 5, name, 8.05, grey)
-    for col, (head, lim, ticks) in enumerate(spec):
-        ax = axis(xx[col], base, 0.152, 0.12, lim, ticks, 5)
-        if col == 0:
-            ax.set_xticklabels(["0", "0.05", "0.10"])
-        if col == 1:
-            ax.set_xticklabels(["80", "90", "100"])
-        if j < 3:
-            ax.tick_params(bottom=False, labelbottom=False)
-        if col >= 2:
-            ax.axvspan(*([0, 5] if col == 2 else [80, 100]), color="#E0F2E9", zorder=-3)
-            ax.axvline(5 if col == 2 else 80, ls="--", lw=0.78, c=navy, zorder=1)
-        for k, score in enumerate(scores):
-            row = rates.loc[atlas, model, score]
-            y = 4 - k
-            if col < 2:
-                vals = [
-                    g.loc[atlas, model, score, method][
-                        "median_shift" if col == 0 else "pooled"
-                    ]
-                    * (100 if col else 1)
-                    for method in ["raw", "adjusted"]
-                ]
-                assert lim[0] < min(vals) and max(vals) < lim[1], (head, score, vals)
-                ax.plot(vals, [y + 0.125, y - 0.125], c="#A2B5C2", lw=1.15)
-                ax.plot(vals[0], y + 0.125, "o", ms=3.55, c=grey)
-                ax.plot(vals[1], y - 0.125, "D", ms=3.15, c=gold)
-            else:
-                keyname = "zero" if col == 2 else "full"
-                lo, v, hi = [100 * row[keyname + x] for x in ["_lo", "", "_hi"]]
-                ax.plot([lo, hi], [y, y], lw=1.15, color=gold)
-                ax.plot(v, y, "D", ms=3.45, c=gold)
-                if col == 3 and j == 2 and k == 2:
-                    ax.text(
-                        53,
+
+
+def page():
+    global f, ax
+    f = plt.figure(figsize=(W / 72, H / 72), facecolor="white")
+    ax = f.add_axes([0, 0, 1, 1])
+    ax.set(xlim=(0, W), ylim=(H, 0))
+    ax.axis("off")
+
+
+def text(x, y, msg, fs=9.6, color=ink, b=False, align="left", family=font, **kw):
+    ax.text(
+        x,
+        y,
+        str(msg),
+        color=color,
+        fontsize=fs * (0.88 if font == "DejaVu Sans" else 1),
+        fontweight="bold" if b else "normal",
+        ha=align,
+        va="center",
+        family=family,
+        clip_on=False,
+        **kw,
+    )
+
+
+def center(x, y, msg, *args, **kw):
+    text(x, y, msg, *args, align="center", **kw)
+
+
+def right(x, y, msg, *args, **kw):
+    text(x, y, msg, *args, align="right", **kw)
+
+
+def line(x, y, x2, y2, c=light, lw=0.6, style="-", zorder=1):
+    ax.add_line(
+        Line2D(
+            [x, x2],
+            [y, y2],
+            color=c,
+            lw=lw,
+            ls=style,
+            solid_capstyle="round",
+            zorder=zorder,
+        )
+    )
+
+
+def box(x, y, w, h, col, edge="none", lw=0.5, zorder=0):
+    ax.add_patch(
+        Rectangle((x, y), w, h, edgecolor=edge, facecolor=col, lw=lw, zorder=zorder)
+    )
+
+
+def dot(x, y, r, col, edge="none", lw=0.7, zorder=3):
+    ax.add_patch(Circle((x, y), r, facecolor=col, edgecolor=edge, lw=lw, zorder=zorder))
+
+
+def diamond(x, y, r, c):
+    ax.add_patch(
+        Polygon(
+            [[x - r, y], [x, y - r], [x + r, y], [x, y + r]],
+            facecolor=c,
+            edgecolor="none",
+            zorder=3,
+        )
+    )
+
+
+def head(x, y, letter, title, c=sea, size=12.3):
+    text(x, y, letter, 14.3, c, True)
+    text(x + 20, y, title, size, ink, True)
+
+
+def signed(x, dec=1):
+    if abs(x) < 0.5 * 10 ** (-dec):
+        return "0" if not x else "≈0"
+    return ("+" if x > 0 else "−") + f"{abs(x):.{dec}f}"
+
+
+def tint(col, w, bg="#FFFFFF"):
+    return mpl.colors.to_hex(
+        np.add(
+            np.multiply(mpl.colors.to_rgb(col), w),
+            np.multiply(mpl.colors.to_rgb(bg), 1 - w),
+        )
+    )
+
+
+def save(name):
+    f.canvas.draw()
+    re = f.canvas.get_renderer()
+    for label in ax.texts:
+        bounds = label.get_window_extent(re).transformed(ax.transData.inverted())
+        if (
+            bounds.x0 < 0
+            or bounds.x1 > W
+            or min(bounds.y0, bounds.y1) < 0
+            or max(bounds.y0, bounds.y1) > H
+        ):
+            raise ValueError(f"Text outside {name}: {label.get_text()}")
+    for ext, meta in [
+        ("pdf", {"CreationDate": None, "ModDate": None}),
+        ("svg", {"Date": None}),
+        ("png", {}),
+    ]:
+        f.savefig(
+            args.output / (name + "." + ext),
+            dpi=600 if ext == "png" else 120,
+            metadata=meta,
+        )
+    plt.close(f)
+
+
+indigo = "#2B4789"
+orange = "#AB411E"
+green = "#007559"
+slate = "#455E76"
+
+
+def render():
+    page()
+    head(8, 15, "A", "TRADITIOM classification at 50% background RNA", indigo)
+    text(
+        28,
+        34,
+        "Settings meeting both criteria after marker adjustment, with an 80% target floor",
+        9.8,
+        grey,
+    )
+    for j, v in enumerate(caps):
+        xx = 204 + 119 * j
+        center(xx, 59, f"{v:.0%} ceiling", 10.1, ink, True)
+        for i, r in enumerate(recipes):
+            y = 81 + 23 * i
+            if j == 0:
+                text(16, y, r + " lineage shares", 10.25, ink, True)
+            n = counts(r)[j]
+            for a in range(4):
+                dot(xx - 37 + a * 14, y, 5.4, indigo if a < n else "#E2E9F3")
+            text(xx + 20, y, f"{n} / 4", 10, ink, True)
+    text(
+        16,
+        127,
+        "At every comparator ceiling, raw scores met both criteria in 0/4 settings and known fractions in 4/4.",
+        9.45,
+        grey,
+    )
+    line(8, 143, 512, 143)
+    head(8, 162, "B", "Change in ordering by background RNA fraction", indigo)
+    text(
+        28,
+        181,
+        "Adjusted minus raw probability of correct ordering in percentage points",
+        9.8,
+        grey,
+    )
+    text(11, 207, "Target (%)", 9.5, ink, True)
+    center(287, 207, "Comparator background RNA (%)", 10, ink, True)
+    xs = [119 + 112 * k for k in range(4)]
+    for k, group in enumerate(groups):
+        xx = xs[k]
+        center(xx, 228, "  ·  ".join(group), 10, ink, True)
+
+    def cmap(v):
+        return (
+            tint(orange, min(1, -v / 20), "#F6F7FA")
+            if v < 0
+            else tint(indigo, min(1, v / 90), "#F6F7FA")
+        )
+
+    for j, r in enumerate(recipes):
+        yy = 264 + j * 145
+        text(11, yy - 17, r, 9.8, indigo, True)
+        for i, v in enumerate(fractions):
+            right(58, yy + 4 + 26 * i, v, 9.5, grey)
+        for k, group in enumerate(groups):
+            m = pairs(group, r)
+            for a in range(3):
+                for b in range(3):
+                    xx = xs[k] + (b - 1) * 35
+                    if a == 0:
+                        center(xx, yy - 17, fractions[b], 9.25, grey)
+                    y = yy + 4 + a * 26
+                    v = m[a, b]
+                    box(xx - 16.9, y - 12.4, 33.8, 24.8, cmap(v))
+                    center(
+                        xx,
                         y,
-                        f"{v:.2f}%",
-                        va="center",
-                        ha="right",
-                        fontsize=8,
-                        color=gold,
+                        signed(v),
+                        9.4,
+                        white if v > 50 or v < -12 else ink,
+                        v >= 50,
                     )
-                if col == 3 and row.passes:
-                    txt(
-                        0.982,
-                        base + 0.12 * (4.5 - k) / 5,
-                        "*",
-                        10,
-                        teal,
-                        True,
-                        "center",
-                    )
-txt(
-    0.50,
-    0.038,
-    "Shading marks ≤5% comparator and ≥80% target calls. Lines in B show 95% donor intervals.",
-    8.0,
-    grey,
-    False,
-    "center",
-)
-txt(
-    0.50,
-    0.011,
-    "* Both criteria met by point estimate. See S100 for rates and decision counts.",
-    8.0,
-    teal,
-    False,
-    "center",
-)
-output("S12")
+            row = h.loc[group + (r,)]
+            center(xs[k], yy + 82, signed(row.change * 100, 2), 10.2, ink, True)
+            center(
+                xs[k],
+                yy + 97,
+                f"[{signed(row.lo*100)}, {signed(row.hi*100)}]",
+                9.15,
+                grey,
+            )
+        right(58, yy + 82, "Pooled", 9.4, ink, True)
+        right(58, yy + 97, "95% CI", 9.1, grey)
+        if j == 0:
+            line(10, 374, 509, 374)
+    for x in range(220):
+        v = (x - 40) * 0.5
+        box(145 + x, 525, 1.05, 6, cmap(v))
+    for v in [-20, 0, 30, 60, 90]:
+        center(185 + v * 2, 542, signed(v, 0), 8.9, grey)
+    right(134, 528, "Lower ordering", 9.5, orange, True)
+    text(378, 528, "Higher ordering", 9.5, indigo, True)
+    center(
+        260,
+        562,
+        "Maps show equal or observed lineage shares. Pooled intervals use paired donor resampling.",
+        9.35,
+        grey,
+    )
+    save("S11")
+    page()
+    head(8, 15, "A", "High calls at 50% background RNA", indigo)
+    text(
+        28,
+        34,
+        "Each point represents one score after marker adjustment with equal lineage shares.",
+        9.9,
+        grey,
+    )
+    diamond(33, 54, 4.3, green)
+    text(44, 54, "Both criteria met", 9.7, green, True)
+    dot(158, 54, 3.4, white, slate, 1.45)
+    text(168, 54, "One or both missed", 9.7, slate, True)
+    text(292, 54, "Comparator ≤5% and target ≥80%", 9.55, ink, True)
+    # Label coordinates relative to the top left of each plot
+    lab = [
+        [(99, 54), (86, 73), (41, 99), (134, 18), (56, 5)],
+        [(69, 76), (108, 51), (55, 109), (31, 3), (43, 20)],
+        [(108, 49), (64, 13), (12, 58), (183, 29), (100, 7)],
+        [(77, 53), (133, 24), (18, 83), (76, 3), (28, 15)],
+    ]
+    for k, group in enumerate(groups):
+        x0 = 46 + (k % 2) * 252
+        y0 = 99 + (k // 2) * 173
+        X = lambda v: x0 + 193 * np.sqrt(v / 65)
+        Y = lambda v: y0 + (100 - v) * 1.99
+        text(x0 - 5, y0 - 21, "  ·  ".join(group), 11.7, indigo, True)
+        box(x0, Y(100), X(5) - x0, Y(80) - y0, "#D7F1E6")
+        for v in [0, 5, 15, 30, 60]:
+            x = X(v)
+            line(
+                x,
+                y0,
+                x,
+                Y(40),
+                green if v == 5 else light,
+                0.85 if v == 5 else 0.5,
+                "--" if v == 5 else "-",
+            )
+            center(x, Y(40) + 10, v, 8.9, grey if v != 5 else green, v == 5)
+        for v in [40, 60, 80, 100]:
+            y = Y(v)
+            line(
+                x0,
+                y,
+                X(65),
+                y,
+                green if v == 80 else light,
+                0.85 if v == 80 else 0.5,
+                "--" if v == 80 else "-",
+            )
+            right(x0 - 8, y, v, 8.9, grey if v != 80 else green, v == 80)
+        center(x0 - 34, y0 + 60, "Target (%)", 9.7, ink, True, rotation=90)
+        for s in range(5):
+            a = rate(k, s)
+            x = X(a.zero * 100)
+            y = Y(a.full * 100)
+            tx, ty = lab[k][s]
+            xx = x0 + tx
+            yy = y0 + ty
+            c = green if a.passes else slate
+            label = names[s] if k != 2 or s != 2 else "Latency  79.86%"
+            side = "right" if xx < x else "left"
+            line(x, y, xx + (2 if side == "right" else -2), yy, c, 0.7, zorder=2)
+            if a.passes:
+                diamond(x, y, 4.35, green)
+            else:
+                dot(x, y, 3.2, white, slate, 1.35)
+            text(
+                xx,
+                yy,
+                label,
+                9.15,
+                c,
+                True,
+                side,
+                bbox=dict(fc=white, ec="none", pad=0.6, alpha=0.93),
+            )
+    center(
+        260, 424, "Comparator high calls (%) on a square root scale", 10.1, ink, True
+    )
+    line(7, 441, 513, 441)
+    head(8, 461, "B", "Ordering and score displacement across four settings", indigo)
+    text(
+        28,
+        480,
+        "Ranges of point estimates across the two models and two background sources",
+        9.7,
+        grey,
+    )
+    for i, lab0 in enumerate(names):
+        x = 63 + i * 99
+        center(x, 504, lab0, 10, ink, True)
+        a = [order(k, i) for k in range(4)]
+        b = [rate(k, i).shift_reduction for k in range(4)]
+        center(x, 523, f"{min(a):.1f}–{max(a):.1f}%", 10.4, indigo, True)
+        center(x, 542, signed(min(b), 3) + " to " + signed(max(b), 3), 9.35, ink)
+    center(
+        260,
+        563,
+        "Blue gives adjusted ordering. The line below gives the reduction in median absolute shift in score units.",
+        9.3,
+        grey,
+    )
+    save("S12")
+
+
+if __name__ == "__main__":
+    render()
