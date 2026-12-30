@@ -26,7 +26,7 @@ def rule(y):
  f.add_artist(plt.Line2D([.016,.985],[y,y],transform=f.transFigure,color=grid,lw=.8))
 for k,atlas in enumerate(['Global','HTAPP']):
  data=a[a.atlas==atlas].sort_values('raw');xx=np.arange(len(data));x=.095+.47*k
- title(.016+.49*k,.972,['A Global Atlas','B HTAPP'][k]+f'   (n = {len(data)})')
+ title(.016+.49*k,.972,['A Displacement in Global Atlas','B Displacement in HTAPP'][k]+f'   (n = {len(data)})')
  ax=axis(x,.783,.399,.152)
  ax.axhline(0,color=muted,ls=':',lw=.85)
  ax.vlines(xx,data.raw,data.adjusted,color='#A1B3BE',lw=.75)
@@ -36,7 +36,7 @@ for k,atlas in enumerate(['Global','HTAPP']):
  if k==0:ax.set_ylabel('Score change',labelpad=1)
  ax.set_xlabel('Donors ordered by raw change',labelpad=1)
  txt(x+.198,.716,'Median |change|    %.4f  →  %.4f'%(data.raw.abs().median(),data.adjusted.abs().median()),8,navy,False,'center')
-rule(.694);title(.016,.67,'C High calls at locked cutoffs and ordering across backgrounds')
+rule(.694);title(.016,.67,'C Fixed-cutoff decisions and ordering across donor backgrounds')
 for x,name,col,mark in zip([.213,.443,.715],['Unadjusted','Marker estimate','Known fraction'],cols,marks):
  f.add_artist(plt.Line2D([x],[.638],marker=mark,ms=5,color=col,transform=f.transFigure))
  txt(x+.017,.638,name,8.3,col,True)
@@ -63,8 +63,8 @@ for x,key,head,lim in [(.163,'zero','No target (%)',5),(.466,'full','Full target
    if key=='zero':
     txt(.848,.389+.199*(y+.5)/4,f'{r.pooled*100:.2f}',7.7,cols[i],False,'center')
 txt(.848,.606,'Ordered pairs (%)',8.3,navy,True,'center')
-txt(.50,.341,'Shading marks the criteria of ≤5% and ≥80%. Bars show 95% donor bootstrap intervals.',8,muted,False,'center')
-rule(.32);title(.016,.296,'D Held-out scores relative to the training midpoint')
+txt(.50,.341,'Shading marks ≤5% and ≥80%. Intervals resample donors with calibration and libraries fixed.',8,muted,False,'center')
+rule(.32);title(.016,.296,'D Distance from the cutoff across repeated held-out decisions')
 labelrows(.077,.165)
 for target,x in enumerate([.164,.597]):
  ax=axes(x,.077,.367,.165);ax.set(xlim=(-.121,.151),xticks=[-.1,-.05,0,.05,.1,.15])
@@ -79,5 +79,5 @@ for target,x in enumerate([.164,.597]):
    ax.plot(r['median'],y,marks[i],color=cols[i],ms=4.3,mec='white',mew=.4)
 txt(.56,.023,'Score minus midpoint     •     Values at or above zero give a high call',8.2,navy,False,'center')
 assert a[['adjusted','raw']].abs().max().max()<.13
-for ext in ('pdf','svg','png'):f.savefig(out/('Figure_2.'+ext),dpi=600)
+for ext in ('pdf','svg','png'):f.savefig(out/('Figure_2.'+ext),dpi=600,metadata=({"Date":None} if ext=="svg" else {"CreationDate":None,"ModDate":None} if ext=="pdf" else {}))
 f.savefig(out/'preview.png',dpi=130)

@@ -19,7 +19,7 @@ python -m pip install -r pipeline/requirements.txt
 python pipeline/run.py Supplement/DormBench_Analysis Supplement/DormBench_BIB_Supplementary_Tables.xlsx reports
 ```
 
-Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 19 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository. The runner expects the supplement containing digital tables S47–S92.
+Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 20 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository. The runner expects the supplement containing digital tables S47–S98.
 
 | Question | Where to look |
 |---|---|
@@ -39,7 +39,7 @@ The [Table S2 instructions](S2/README.md) describe the populations in Figure 4 a
 From the extracted DormBench_Analysis directory, use these commands for the main figures and graphical abstract. Install the plotting dependencies in Harmonized/requirements.txt and make Inkscape and Arial available for the SVG artwork.
 
 ```bash
-python Figures/Workflow/workflow.py
+python Figures/Workflow/workflow.py artwork
 python Figures/Mixtures/source/charts.py
 python Figures/Mixtures/source/assemble.py
 python Figures/Mixtures/figure2.py artwork
@@ -65,3 +65,13 @@ See [the Visium methods](Spatial/README.md) for the six-section rerun and how Fi
 The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.
 
 The Matched plotter writes S2, S3, S6 and S8 as PDF, editable SVG, 600 dpi PNG and a small preview. S3E uses nonmissing MCF7 H4K20me3 measurements, pools dormant days 30 and 60 and checks the ratios against S20. S6C and S6D plot each specificity cap separately. The graphical abstract script reads S56, S58 and S59 and the four illustrative PNGs in the supplement under Figures/Illustrations. Run it from the extracted analysis folder with Inkscape and Arial installed. The illustrations are AI-generated schematics, not study observations.
+
+
+## Transfer of score cutoffs and interpretation
+
+See [Benchmark](Benchmark/README.md) for the post hoc comparison of five scores and two short gene lists, the joint performance criteria, paired uncertainty and calibration, library and study sensitivity in S93–S98. With the study inputs in place run the following from the analysis directory. Figures S11 and S12 use Matplotlib 3.10.6.
+
+```
+python Benchmark/check_benchmark.py
+python Benchmark/figures.py artwork
+```

@@ -11,6 +11,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 CHECKS = {
+    "Benchmark/check_benchmark.py": (),
     "Thresholds/check_selection.py": (),
     "Thresholds/check.py": (),
     "Transfer/check.py": (),

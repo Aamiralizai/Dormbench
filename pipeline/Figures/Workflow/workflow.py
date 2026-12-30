@@ -1,11 +1,12 @@
 from pathlib import Path
 from html import escape
 from math import sin,cos,pi
-import subprocess
-O=Path(__file__).parent
+import subprocess, os, sys, shutil
+O=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).parent
+O.mkdir(exist_ok=True,parents=True)
 C='#102940';K='#435B70';T='#007C77';B='#435FA5';R='#AC4255';L='#C5D2D9';W='white'
 te='#D7F0EB';bl='#E2E9F8';ro='#FBE6E6'
-z=['<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1500" viewBox="0 0 1440 1500" role="img"><title>DormBench study workflow</title><desc>Expression data and gene sets feed three parallel analyses of experimental models, tissue composition and patient samples. Controls assess the specificity of dormancy scores.</desc>']
+z=['<svg xmlns="http://www.w3.org/2000/svg" width="7.12in" height="7.416666667in" viewBox="0 0 1440 1500" role="img"><title>DormBench study workflow</title><desc>Expression data and gene sets feed three parallel analyses of experimental models, tissue composition and patient samples. Controls assess the specificity of dormancy scores.</desc>']
 def box(x,y,w,h,f=W,c='none',sw=2,r=0):
  z.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f}" stroke="{c}" stroke-width="{sw}"/>')
 def t(x,y,txt,size=25,c=C,b=400,a='middle'):
@@ -76,7 +77,7 @@ for x,c,h,s in [(876,T,'821 upregulated genes','Mean fractional rank'),(1230,B,'
  t(x,512,s,24,C,700);t(x,545,h,23,c,700)
 t(1042,534,'−',43,C,700)
 # parallel tests
-heading(3,652,'Run parallel analyses')
+heading(3,652,'Test transfer across contexts')
 p('M720 580V676 M244 676H1196',K,2.8)
 for x,c in zip(xs,cols):down(x,677,708,c)
 for x,c,b,h in zip(xs,cols,['#F2F5FC','#EFF9F7','#FDF3F3'],['Cell state','Tissue composition','Patient cohorts']):
@@ -86,8 +87,8 @@ for x in [482,958]:p(f'M{x} 804V1153',L,1.8)
 for x,c,title,lines,title2,lines2 in zip(xs,cols,
  ['Compare growth states','Vary nonmalignant RNA','Track treatment response'],
  [['Screen 57 contrasts in','14 series. Summarize 12','in 10 study families.'],['Fix the malignant RNA profile.','Mix in 0%, 20%, 50% or 80%','RNA from the same donor’s','nonmalignant cells.'],['Compare FELINE cancer nuclei','at baseline and follow-up.','Contrast treated and untreated','patients in POETIC.']],
- ['Test the 227-gene subset','Test the adjustment','Assess late RFS events'],
- [['Examine HER2 reinduction in','mouse cultures and seven','human experimental contrasts.'],['Calibrate in 13 Wu donors. Test in','the Global Atlas without Wu','and in HTAPP biopsies.'],['Compare models with and','without the score in METABRIC','at the five-year landmark.']]):
+ ['Test the 227-gene subset','Test score transfer','Assess late RFS events'],
+ [['Examine HER2 reinduction in','mouse cultures and seven','human experimental contrasts.'],['Compare score shifts, ordering','and cutoff calls in Global Atlas','and HTAPP after Wu calibration.'],['Compare models with and','without the score in METABRIC','at the five-year landmark.']]):
  t(x,827,title,27,c,700)
  para(x,870,lines,25)
  if x!=1196:down(x,987,1026,c)
@@ -96,12 +97,13 @@ for x,c,title,lines,title2,lines2 in zip(xs,cols,
  t(x,1067,title2,27,c,700)
  para(x,1109,lines2,25)
 p('M244 1200V1211Q244 1223 256 1223H1184Q1196 1223 1196 1211V1200',K,3);down(720,1200,1252)
-heading(4,1304,'Test alternative explanations for a change in score')
+heading(4,1304,'Check what drives a higher score before interpreting it')
 for x,h,l in zip(xs,['Proliferation','Compartment preference','Scoring and reference choice'],
  [['Compare with G2M and E2F','after excluding shared genes.'],['Compare epithelium and stroma','in single cells and paired tissue.'],['Vary the scoring method and','reference culture. Test matched','random gene sets.']]):
  t(x,1363,h,26,C,700);para(x,1403,l,24)
 for x in [482,958]:p(f'M{x} 1340V1473',L,1.8)
 z.append('</svg>')
 f=O/'DormBench_Figure1_Workflow.svg';f.write_text('\n'.join(z), encoding="utf-8")
+exe=os.environ.get('INKSCAPE') or shutil.which('inkscape.com') or shutil.which('inkscape') or 'C:/Program Files/Inkscape/bin/inkscape.com'
 for ext in ['pdf','png']:
- subprocess.run(['inkscape',str(f),'--export-filename='+str(f.with_suffix('.'+ext))]+(['--export-width=3600'] if ext=='png' else []),check=True,stderr=subprocess.DEVNULL)
+ subprocess.run([exe,str(f),'--export-area-page','--export-filename='+str(f.with_suffix('.'+ext))]+(['--export-dpi=600'] if ext=='png' else []),check=True)
