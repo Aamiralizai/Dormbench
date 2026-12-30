@@ -79,3 +79,86 @@ assert list(t(99).query("method=='adjusted'").total) == [17, 16, 4, 5, 0, 0]
 print(
     "PASS donor counts, split rates, overlap, marker sensitivity and mixture comparisons"
 )
+
+# Recompute inclusive decisions independently of the table-generating implementation.
+from sensitivity import passes, omissions
+from fractions import Fraction
+
+for value, expected in [(107, False), (108, True), (109, True)]:
+    assert bool(passes([0, value], 135)) == expected
+for value, expected in [(8, True), (9, True), (10, False)]:
+    assert bool(passes([value, 144], 180)) == expected
+assert not passes([9, 143], 180)
+d = pd.read_table(P / "components.tsv.gz", float_precision="round_trip")
+params = pd.read_table(P / "parameters.tsv.gz", float_precision="round_trip").set_index(
+    ["model", "score"]
+)
+for row in t(100).itertuples():
+    g = d[
+        (d.model == row.model)
+        & (d.atlas == row.atlas)
+        & (d.score == row.score)
+        & (d.share == 0.5)
+        & (d.recipe == "Equal")
+    ]
+    q = params.loc[row.model, row.score]
+    pure = q.iloc[-6:].to_numpy()
+    y = g.iloc[:, 7:13].to_numpy() - q.beta * g.iloc[:, 13:].to_numpy()
+    counts = np.zeros((row.n, 2), dtype=np.int64)
+    for i in range(3):
+        for j in range(3, 6):
+            counts += y[:, [i, j]] >= np.delete(pure, [i, j]).mean()
+    expected = []
+    for i in range(row.n):
+        keep = np.delete(counts, i, axis=0)
+        z, f = keep.sum(axis=0)
+        expected.append(
+            Fraction(int(z), 9 * len(keep)) <= Fraction(1, 20)
+            and Fraction(int(f), 9 * len(keep)) >= Fraction(4, 5)
+        )
+    np.testing.assert_array_equal(omissions(counts), expected)
+    np.testing.assert_array_equal(omissions(counts[::-1]), expected[::-1])
+    assert sum(expected) == row.loo_passes
+    assert sum(ok != row.passes for ok in expected) == row.loo_changed
+    if (row.model, row.atlas, row.score) == ("MCF7", "HTAPP", "Latency"):
+        assert row.loo_passes == row.loo_changed == 6 and row.target_calls == 115
+        assert sum((counts[:, 1].sum() - counts[:, 1]) == 108) == 3
+s96 = t(96)
+np.testing.assert_allclose(
+    (s96.matched_change + 2 * s96.different_change) / 3, s96.change, atol=1e-10
+)
+for row in s96.itertuples():
+    a = t(91)
+    l = a[
+        (a.model == row.model) & (a.atlas == row.atlas) & (a.recipe == row.recipe)
+    ].set_index("method")
+    u = l.select_dtypes(include="number")
+    delta = u.loc[row.method] - u.loc["raw"]
+    np.testing.assert_allclose(
+        row.matched_change, delta.matched_fraction_mean, atol=1e-9
+    )
+    np.testing.assert_allclose(
+        row.different_change,
+        np.mean(
+            [
+                delta[f"target{i}_comparator{j}"]
+                for i in [20, 50, 80]
+                for j in [20, 50, 80]
+                if i != j
+            ]
+        ),
+        atol=1e-9,
+    )
+pan = t(102)
+assert (pan.passes != pan.study_passes).sum() == 1
+assert (
+    len(
+        pan.query(
+            "panel=='common' and model=='MCF7' and atlas=='Global' and score=='InvE2F' and study_passes==0 and passes==1"
+        )
+    )
+    == 1
+)
+print(
+    "PASS inclusive count boundaries, all donor omissions and order invariance, fraction pairs and study weighting"
+)

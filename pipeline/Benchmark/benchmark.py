@@ -9,6 +9,7 @@ import sys, itertools
 from pathlib import Path
 import pandas as pd
 import numpy as np
+from sensitivity import passes
 
 P = Path(__file__).resolve().parent
 V = P.parent
@@ -32,9 +33,9 @@ def write(d, name):
 def prob(t, c):
     c = np.sort(c.ravel())
     t = t.ravel()
-    return (np.searchsorted(c, t, "left").mean() + np.searchsorted(c, t, "right").mean()) / (
-        2 * len(c)
-    )
+    return (
+        np.searchsorted(c, t, "left").mean() + np.searchsorted(c, t, "right").mean()
+    ) / (2 * len(c))
 
 
 def kernel(x):
@@ -71,7 +72,9 @@ def crosscheck():
                     defined=len(a),
                     mapped=a.mapped.sum(),
                     fraction=a.mapped.mean(),
-                    status="excluded" if not ok else "short proxy" if small else "standard",
+                    status=(
+                        "excluded" if not ok else "short proxy" if small else "standard"
+                    ),
                     pure_min_gap=margin,
                     markers=r.markers if ok else np.nan,
                     beta=r.beta if ok else np.nan,
@@ -87,14 +90,19 @@ def crosscheck():
             y = a.iloc[:, 7:13].to_numpy(float)
             e = a.iloc[:, 13:].to_numpy(float)
             key = dict(model=model, score=score, atlas=atlas, recipe=recipe, share=b)
-            for method, v in [("raw", y), ("adjusted", y - e * r.beta), ("known", y - b * r.beta)]:
+            for method, v in [
+                ("raw", y),
+                ("adjusted", y - e * r.beta),
+                ("known", y - b * r.beta),
+            ]:
                 within = np.mean([prob(z[3:], z[:3]) for z in v])
                 pooled = prob(v[:, 3:], v[:, :3])
-                z, f = (
-                    (v[:, folds] >= cuts[None, :, None]).mean(axis=(0, 1))
-                    if not small
-                    else (np.nan, np.nan)
-                )
+                if small:
+                    z = f = np.nan
+                    hits = ["", ""]
+                else:
+                    hits = (v[:, folds] >= cuts[None, :, None]).sum(axis=(0, 1))
+                    z, f = hits / (len(a) * len(folds))
                 disp = np.median(np.median(abs(v - pure), axis=1))
                 if score == "TRADITIOM":
                     cond = (
@@ -106,7 +114,9 @@ def crosscheck():
                     )
                     old = reference[cond(reference)].sort_values("donor")
                     assert list(a.donor) == list(old.donor)
-                    np.testing.assert_allclose(v, old.iloc[:, -6:].to_numpy(), atol=1e-11, rtol=0)
+                    np.testing.assert_allclose(
+                        v, old.iloc[:, -6:].to_numpy(), atol=1e-11, rtol=0
+                    )
                     q = orig[cond(orig)].iloc[0]
                     np.testing.assert_allclose(
                         [disp, pooled, z, f],
@@ -124,7 +134,9 @@ def crosscheck():
                         pooled=pooled,
                         zero=z,
                         full=f,
-                        passes="" if small else int(z <= 0.05 and f >= 0.8),
+                        passes="" if small else int(passes(hits, len(a) * len(folds))),
+                        comparator_calls=hits[0],
+                        target_calls=hits[1],
                     )
                 )
     write(summary, "S93_coverage")
@@ -135,7 +147,19 @@ def crosscheck():
     ):
         assert len(a) == 4
         for c, f in itertools.product([0.05, 0.10, 0.15], [0.7, 0.8, 0.9]):
-            passed = a[(a.zero <= c) & (a.full >= f)]
+            passed = a[
+                [
+                    bool(
+                        passes(
+                            [int(r.comparator_calls), int(r.target_calls)],
+                            r.n * len(folds),
+                            round(100 * c),
+                            round(100 * f),
+                        )
+                    )
+                    for r in a.itertuples()
+                ]
+            ]
             grid.append(
                 dict(
                     recipe=recipe,
@@ -160,7 +184,9 @@ def uncertainty():
     ci = []
     joint = []
     studies = []
-    for (atlas, model, recipe), q in s[s.share > 0].groupby(["atlas", "model", "recipe"]):
+    for (atlas, model, recipe), q in s[s.share > 0].groupby(
+        ["atlas", "model", "recipe"]
+    ):
         key = dict(atlas=atlas, model=model, recipe=recipe)
         matrices = {}
         for method, a in q.groupby("method"):
@@ -185,6 +211,22 @@ def uncertainty():
             assert abs(diff.mean() - ref.mixed_minus_raw) < 1e-9
             samples = ((w @ diff) * w).sum(axis=1)
             lo, hi = np.quantile(samples, [0.025, 0.975])
+            # The pooled kernel averages three same-fraction and six different-fraction pairs.
+            matched = np.mean(
+                [
+                    kernel(matrices[m][i : i + 1]) - kernel(matrices["raw"][i : i + 1])
+                    for i in range(3)
+                ],
+                axis=0,
+            )
+            different = (3 * diff - matched) / 2
+            extra = {}
+            for label, contrast in [("matched", matched), ("different", different)]:
+                draws = ((w @ contrast) * w).sum(axis=1)
+                extra[label + "_change"] = contrast.mean()
+                extra[label + "_lo"], extra[label + "_hi"] = np.quantile(
+                    draws, [0.025, 0.975]
+                )
             ci.append(
                 dict(
                     **key,
@@ -192,6 +234,7 @@ def uncertainty():
                     n=n,
                     raw=K["raw"].mean(),
                     ordering=K[m].mean(),
+                    **extra,
                     change=diff.mean(),
                     lo=lo,
                     hi=hi,
@@ -237,7 +280,9 @@ def uncertainty():
         g = marker[(marker.space == model) & (marker.atlas == atlas)].sort_values(
             ["donor", "library"]
         )
-        assert len(wt) == 13 and np.array_equal(g.donor.to_numpy(), np.repeat(donors, 6))
+        assert len(wt) == 13 and np.array_equal(
+            g.donor.to_numpy(), np.repeat(donors, 6)
+        )
         mass = (0.5 * g.pure + 0.5 * g.background).to_numpy().reshape(n, 6)
         for omit in ["none", *wt.omission_id]:
             lo, hi, beta = wt[wt.omission_id != omit][["lo", "hi", "beta"]].mean()
@@ -251,11 +296,17 @@ def uncertainty():
                     np.testing.assert_allclose(x, matrices[m][1], atol=1e-10, rtol=0)
                 for remove in [(), *map(tuple, folds)]:
                     ids = [i for i in range(6) if i not in remove]
-                    pairs = np.array([pair for pair in folds if not set(pair) & set(remove)])
-                    cut = np.array(
-                        [base[[k for k in ids if k not in pair]].mean() for pair in pairs]
+                    pairs = np.array(
+                        [pair for pair in folds if not set(pair) & set(remove)]
                     )
-                    z, f = (x[:, pairs] >= cut[None, :, None]).mean(axis=(0, 1))
+                    cut = np.array(
+                        [
+                            base[[k for k in ids if k not in pair]].mean()
+                            for pair in pairs
+                        ]
+                    )
+                    hits = (x[:, pairs] >= cut[None, :, None]).sum(axis=(0, 1))
+                    z, f = hits / (n * len(pairs))
                     joint.append(
                         dict(
                             **key,
@@ -267,7 +318,7 @@ def uncertainty():
                             n=n,
                             zero=z,
                             full=f,
-                            passes=int(z <= 0.05 and f >= 0.80),
+                            passes=int(passes(hits, n * len(pairs))),
                         )
                     )
     write(ci, "S96_paired_ordering")
