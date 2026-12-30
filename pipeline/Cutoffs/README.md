@@ -1,6 +1,6 @@
 # Model cutoffs and mixture replay
 
-This directory contains the 18 raw training midpoints reconstructed from the public source profiles using the archived model definitions. These are calculated study thresholds. The synthetic example has separate values.
+After running pipeline/run.py with --keep-inputs, the exported Cutoffs directory contains the 18 raw training midpoints reconstructed from the public source profiles using the archived model definitions. These are calculated study thresholds. The synthetic example has separate values.
 
 ## Direct verification
 
@@ -18,7 +18,7 @@ S58 reports the marker fraction mean absolute error as mae for the mixture, repe
 
 ## Complete expression replay
 
-The source expression data remain in their original repositories. Use a clean Python environment with pandas, NumPy, SciPy and h5py. The verification run used Python 3.13.11, pandas 2.3.3, NumPy 2.5.1, SciPy 1.18.0 and h5py 3.15.1 on Windows. The files below use the exact local names in Code/Phases/DormBench_Phase06/config/sources.tsv. This registry gives download URLs and the original recorded hashes. Download the two H5ADs, the two model matrices, hgnc_complete_set.txt and hallmark.gmt. Also obtain the [Wu count archive](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE176nnn/GSE176078/suppl/GSE176078_Wu_etal_2021_BRCA_scRNASeq.tar.gz) as GSE176078_Wu_etal_2021_BRCA_scRNASeq.tar.gz. Its checksum is in Code/Phases/DormBench_Phase05/config/provenance.tsv.
+The source expression data remain in their original repositories. Use a clean Python environment with pandas, NumPy, SciPy and h5py. The verification run used Python 3.13.11, pandas 2.3.3, NumPy 2.5.1, SciPy 1.18.0 and h5py 3.15.1 on Windows. The files below use the exact local names in Code/Phases/DormBench_Phase06/config/sources.tsv. This registry gives download URLs and the original recorded hashes. Download the two H5ADs, the two model matrices, hgnc_complete_set.txt and hallmark.gmt. Also obtain the [Wu count archive](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE176nnn/GSE176078/suppl/GSE176078_Wu_etal_2021_BRCA_scRNASeq.tar.gz) as GSE176078_Wu_etal_2021_BRCA_scRNASeq.tar.gz. Its checksum is in prepare_replay.py.
 
 ```
 python prepare_replay.py INPUT_DIRECTORY NEW_RUN_DIRECTORY
@@ -34,7 +34,7 @@ python check_decisions.py NEW_RUN_DIRECTORY/results
 
 The Global and HTAPP H5AD files, Wu archive, hallmark library and experimental model counts were verified against the original file hashes. The HGNC endpoint is updated over time. The retrieved table had SHA-256 fc4222387a3a348f28f535ceb61155ac4924812ce980af51b7a36c9db09a2165. The original frozen signature file was reconstructed from the 821 up and 729 down genes in S61, with the other labels supplied by the bulk panel. S61 is copied to results/development_classes.tsv. The replay uses only TRADITIOM for the model score. This reconstruction does not claim byte identity for the original mapping table, signature file or regenerated platform-specific exports.
 
-The independent replay verifies the original sorted feature hashes and checks the arm counts, marker counts, training slopes and calibration endpoints in fixed.py against frozen_atlases.json. The three feature sets contain 19,816, 17,821 and 13,808 genes. A changed feature set or calibration stops the replay. The archived 03_external.py is retained for provenance. replay_scores.py records the numeric scores, uses an explicit Boolean donor filter for compatibility with newer NumExpr, and checks the numerical lock after reconstructing the inputs. The rerun reconciled S55–S58, including all original numerical columns, and all binary calls. The direct absolute-shift intervals were added after this comparison. See replay.log, fit.log and final_decision.log.
+The independent replay verifies the original sorted feature hashes and checks the arm counts, marker counts, training slopes and calibration endpoints in fixed.py against frozen_atlases.json. The three feature sets contain 19,816, 17,821 and 13,808 genes. A changed feature set or calibration stops the replay. replay_scores.py records the numeric scores, uses an explicit Boolean donor filter for compatibility with newer NumExpr, and checks the numerical lock after reconstructing the inputs. The rerun reconciled S55–S58, including all original numerical columns, and all binary calls. The direct absolute-shift intervals were added after this comparison.
 
 ### Mapping snapshot
 

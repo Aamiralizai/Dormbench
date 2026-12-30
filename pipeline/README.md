@@ -1,6 +1,6 @@
 # DormBench study pipeline
 
-This directory contains the analysis and plotting scripts for the breast cancer dormancy benchmark. It includes synthetic expression profiles for a self-contained example. The supplementary workbook and the analysis archive supply the study inputs separately.
+This directory contains the analysis and plotting scripts for the breast cancer dormancy benchmark. It includes synthetic expression profiles for a self-contained example. The supplementary workbook supplies the processed study inputs.
 
 ## Check the installation
 
@@ -12,14 +12,26 @@ python Example/example.py --check
 
 ## Verify the study tables
 
-For the split supplement, extract all numbered analysis ZIPs into the same directory and follow the instructions in DormBench_Instructions.zip to restore the combined workbook. For the combined supplement, extract DormBench_Analysis.zip into a working directory beside DormBench_BIB_Supplementary_Tables.xlsx. Use the directory containing SHA256SUMS as the first argument. In the example below that directory is Supplement/DormBench_Analysis, under the submission folder. Run these commands from the folder containing both pipeline and Supplement.
+Use Python 3.13. Place the original supplementary workbook next to the pipeline directory. From the repository root run
 
-```bash
+~~~bash
 python -m pip install -r pipeline/requirements.txt
-python pipeline/run.py Supplement/DormBench_Analysis Supplement/DormBench_BIB_Supplementary_Tables.xlsx reports
-```
+python pipeline/run.py DormBench_BIB_Supplementary_Tables.xlsx reports
+~~~
 
-Choose a fresh output path each time. The runner checks the staged data against the analysis manifest, copies data and local pipeline scripts into a temporary directory, then runs 20 checks offline. It stops at the first failed check and identifies the log. A successful run leaves one log per check, eight TSV files and verification.json with the passed checks and input hashes. Keep study inputs and reports outside the public repository. The runner expects the supplement containing digital tables S47–S104.
+Once dependencies are installed, verification runs offline. No additional download of study inputs is required. Use the workbook exactly as supplied. Saving it in Excel may round numeric values. Choose a new output directory for each run. Keep inputs and reports out of Git.
+
+The Contents sheet links all 136 table sheets from S1 through S104, including lettered parts. S43 to S46 reproduce the appendix displays. The Inputs index links 139 visible supporting sheets. The runner validates cell values in these sheets and S47 through S104 against 197 fixed SHA-256 digests before running local scripts. The study register is D114 and the digital table index is under Tables/Index.tsv after export. The input checks protect data fidelity. They do not establish the validity of a statistical model.
+
+The runner uses a temporary directory. Success produces 20 logs, eight result tables and verification.json with the workbook digest and the checks that passed. A failed check stops the run and identifies its log. The checks cover selected estimates from processed data, table consistency and the synthetic example. They do not independently refit every model from the original expression or clinical records.
+
+To keep the processed inputs and scripts for the commands below, add the optional export flag on a fresh run.
+
+~~~bash
+python pipeline/run.py DormBench_BIB_Supplementary_Tables.xlsx reports_export --keep-inputs DormBench_Analysis
+~~~
+
+Treat the exported directory as study data. Use only as permitted by the source repositories. Paths in the analysis guides are relative to that directory unless specified. The main commands run on Windows, Linux or macOS with the required dependencies.
 
 | Question | Where to look |
 |---|---|
@@ -32,11 +44,9 @@ Choose a fresh output path each time. The runner checks the staged data against 
 
 ## Reproduce analyses and artwork
 
-The offline checks start from processed observations. Full refits require study-specific inputs and software. The extracted analysis archive contains the matching script layout, input definitions, table-to-script index and instructions for each analysis. Use a separate working copy for commands that create output. The full cutoff replay additionally uses the model source directory in the archive.
+Use the working copy created with --keep-inputs. For [Table S2](S2/README.md) the workbook supplies the aggregate checks and plotted values. For expression replay, consult [Cutoffs](Cutoffs/README.md) and obtain the external files and matching annotation snapshot first. Source matrices, private run logs and original illustration assets are outside this distribution. Some scripts for upstream processing require additional source-specific inputs. Study identifiers and input registries are in the workbook.
 
-The [Table S2 instructions](S2/README.md) describe the populations in Figure 4 and the aggregate checks that can be run separately. All paths to study data, logs and source registries in the analysis notes refer to the extracted supplement.
-
-From the extracted DormBench_Analysis directory, use these commands for the main figures and graphical abstract. Install the plotting dependencies in Harmonized/requirements.txt and make Inkscape and Arial available for the SVG artwork.
+From DormBench_Analysis run the following to draw the six main figures. Install the plotting dependencies in Harmonized/requirements.txt and make Inkscape and Arial available for the SVG artwork.
 
 ```bash
 python Figures/Workflow/workflow.py artwork
@@ -46,12 +56,11 @@ python Figures/Mixtures/figure2.py artwork
 python Figures/Replot/replot.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
 python Figures/Replot/figure6.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
 python Figures/Replot/figure4.py ../DormBench_BIB_Supplementary_Tables.xlsx artwork
-python Figures/graphical_abstract.py artwork
 ```
 
 Use the assembled output for Figure 3 and the standalone figure2.py output for Figure 2. The figure6.py and figure4.py commands provide the final layouts for those figures. For a 600 dpi copy of Figure 6, export the resulting SVG at 7.12 inches wide (4,272 pixels).
 
-To rebuild all appendix figures from the extracted analysis directory, use the same plotting environment.
+To rebuild all appendix figures from DormBench_Analysis, use the same plotting environment.
 
 ```bash
 python Upper_tail/plot.py artwork
@@ -64,7 +73,7 @@ See [the Visium methods](Spatial/README.md) for the six-section rerun and how Fi
 
 The numerical checks do not require a graphics installation. Access to original datasets is governed by each source repository.
 
-The Matched plotter writes S2, S3, S6 and S8 as PDF, editable SVG, 600 dpi PNG and a small preview. S3E uses nonmissing MCF7 H4K20me3 measurements, pools dormant days 30 and 60 and checks the ratios against S20. S6C and S6D plot each specificity cap separately. The graphical abstract script reads S56, S58 and S59 and the four illustrative PNGs in the supplement under Figures/Illustrations. Run it from the extracted analysis folder with Inkscape and Arial installed. The illustrations are AI-generated schematics, not study observations.
+The Matched plotter writes S2, S3, S6 and S8 as PDF, editable SVG, 600 dpi PNG and a small preview. S3E uses nonmissing MCF7 H4K20me3 measurements, pools dormant days 30 and 60 and checks the ratios against S20. S6C and S6D plot each specificity cap separately. The graphical abstract script reads S56, S58 and S59 and four separately required illustrative PNGs under Figures/Illustrations. Those design assets are external to the workbook and pipeline. The illustrations are AI-generated schematics, not study observations.
 
 
 ## Transfer of score cutoffs and interpretation
@@ -76,4 +85,4 @@ python Benchmark/check_benchmark.py
 python Benchmark/figures.py artwork
 ```
 
-S99 compares mixtures. S100 reports donor intervals and omissions. S101 counts mapped gene overlap. S102 compares score-specific and common calibration markers. S103 omits each fraction pair in turn. S104 pairs changes in displacement and ordering. See Benchmark/README.md for inputs and commands. The base requirements include Matplotlib for rendering S11 and S12. The offline checks use deposited data. Full expression replay requires external source files and a matching HGNC snapshot.
+S99 compares mixtures. S100 reports donor intervals and omissions. S101 counts mapped gene overlap. S102 compares score-specific and common calibration markers. S103 omits each fraction pair in turn. S104 pairs changes in displacement and ordering. See Benchmark/README.md for inputs and commands. The base requirements include Matplotlib for rendering S11 and S12. The offline checks use the workbook. Full expression replay requires external source files and a matching HGNC snapshot.

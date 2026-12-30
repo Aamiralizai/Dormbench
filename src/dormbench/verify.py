@@ -1,4 +1,4 @@
-"""Recompute summary statistics from the workbook and unpacked digital tables."""
+"""Recompute summary statistics from the workbook and exported digital tables."""
 from __future__ import annotations
 
 from itertools import product
@@ -36,8 +36,8 @@ def sign_flip(values):
 def indexed_tables(folder):
     folder = Path(folder)
     index = pd.read_table(folder / "Index.tsv")
-    require(len(index) == 37 and set(index.Table) == {f"S{i}" for i in range(47, 84)},
-            "Index.tsv must contain each table from S47 to S83 once")
+    require(len(index) == 58 and set(index.Table) == {f"S{i}" for i in range(47, 105)},
+            "Index.tsv must contain each table from S47 to S104 once")
     tables = {}
     for row in index.itertuples():
         path = (folder / row.Filename).resolve()
@@ -128,7 +128,8 @@ def fold_checks(directory, expected):
 
 
 def mixture_checks(read, tables):
-    cohort = tables[56].query("minimum >= 30 and recipe == 'Equal' and share == .5")
+    cohort = tables[56].loc[(tables[56]["minimum"] >= 30) &
+                            (tables[56]["recipe"] == "Equal") & (tables[56]["share"] == .5)]
     expected = tables[57].query("cut == 30 and recipe == 'Equal' and share == .5").set_index("atlas")
     require(cohort.groupby("atlas").size().to_dict() == {"Global": 75, "HTAPP": 16}
             and not cohort.duplicated(["atlas", "donor"]).any(), "Unexpected S56 donors")

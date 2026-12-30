@@ -1,6 +1,6 @@
 # Matrix reference sensitivity in Tables S75 and S82
 
-From the extracted DormBench_Analysis directory run the following with Python 3.13 and the root requirements.
+From the DormBench_Analysis folder created by run.py with --keep-inputs run the following with Python 3.13 and the root requirements.
 
 ```
 python Transfer/check.py
@@ -8,7 +8,7 @@ python Transfer/check.py
 
 This offline check uses reconstructed data. It verifies the measured arm sizes, MCF7 contrasts and leave-out ranges in Table S75 and intersections and Jaccard indices in S82. No individual patient data are required. The check reads ranked_lists.tsv and omissions.tsv. The first contains ranks within each arm, the mean fractional rank change from the reference to stiff matrix, and mean dormant minus activated fractional rank changes in MCF7. A blank MCF7 value denotes an unmeasured gene. The second stores the nine contrasts per list size and reference after omitting one culture from each derivation group. These ranges are sensitivity checks. They do not quantify population uncertainty.
 
-For each reference, gene ranking followed the matrix comparison in Code/Phases/DormBench_Phase06/src/02_reference.py. The two references are Matrigel and soft matrix in GSE182606. The target is stiff matrix. Genes in the proliferation, estrogen response and marker panels were removed before selection. The top 50, 100 and 200 changes in each direction were scored in GSE164428 using the difference between mean changes for measured up and down genes. The source code uses a stable sort for ties. The original analyses reused these studies for development.
+For each reference, gene ranking followed the matrix comparison implemented in Transfer/rebuild.py. The two references are Matrigel and soft matrix in GSE182606. The target is stiff matrix. Genes in the proliferation, estrogen response and marker panels were removed before selection. The top 50, 100 and 200 changes in each direction were scored in GSE164428 using the difference between mean changes for measured up and down genes. The source code uses a stable sort for ties. The original analyses reused these studies for development.
 
 ## Rebuild from external inputs
 

@@ -1,6 +1,6 @@
 # Testing transfer of a score to tissue mixtures
 
-Use Python 3.13 and the analysis supplement. The public scripts use the processed inputs in the supplement. No individual study data are distributed in the public pipeline. Run from an extracted DormBench_Analysis working copy.
+Use Python 3.13 and the supplementary workbook. The public scripts use the processed inputs in the supplement. No individual study data are distributed in the public pipeline. Run from the DormBench_Analysis folder created by run.py with --keep-inputs.
 
 ```
 python Benchmark/check_benchmark.py
@@ -9,7 +9,7 @@ python Benchmark/sensitivity.py ../benchmark_results
 python Benchmark/figures.py ../artwork
 ```
 
-For full rescoring, complete Cutoffs/prepare_replay.py as documented in Cutoffs/README.md. Call `python Benchmark/rescore.py REPLAY_DIRECTORY ../export` and use the four exported TSV.GZ files in Benchmark in a working copy. The input depends on the frozen features and mapping checks. Benchmark/rescore.log lists local input digests. The matched model mixtures use two experimental contrasts, three libraries per group and donor backgrounds from Global Atlas and HTAPP. Use Matplotlib 3.10.6 for artwork. All tests in this folder are exploratory.
+For full rescoring, complete Cutoffs/prepare_replay.py as documented in Cutoffs/README.md. Call `python Benchmark/rescore.py REPLAY_DIRECTORY ../export` and use the four exported TSV.GZ files in Benchmark in a working copy. The input depends on the frozen features and mapping checks. The matched model mixtures use two experimental contrasts, three libraries per group and donor backgrounds from Global Atlas and HTAPP. Use Matplotlib 3.10.6 for artwork. All tests in this folder are exploratory.
 
 ## Reading the results
 
@@ -26,13 +26,13 @@ S103 gives the pooled influence summary in S11B. The scale uses different limits
 
 Figure S12A plots comparator and target high calls after marker adjustment with equal lineage shares at 50% background RNA (S100). The horizontal axis uses a square root scale to separate small comparator rates. Green diamonds meet both criteria by unrounded counts. S12B uses S104 to show raw and adjusted ordering, shift reduction and the number of settings with smaller displacement and poorer ordering. S94 and S100 provide consistency checks. These ranges describe variation across settings. See S100 for donor intervals.
 
-The figure command writes S11 and S12 in PDF, SVG and 600 dpi PNG. For a separate pipeline copy, use `python pipeline/Benchmark/figures.py artwork --tables DormBench_Analysis/Tables` from the directory containing both extracted folders. Arial is used for the study figures. Liberation Sans and DejaVu Sans are fallbacks.
+The figure command writes S11 and S12 in PDF, SVG and 600 dpi PNG. For a separate pipeline copy, use `python pipeline/Benchmark/figures.py artwork --tables DormBench_Analysis/Tables` from the directory containing the pipeline and the exported working copy. Arial is used for the study figures. Liberation Sans and DejaVu Sans are fallbacks.
 
  Explicitly report proliferation controls and obtain independent cell-fate evidence before interpreting the labels as reversible arrest.
 
 ## Sensitivity to mixture design, backgrounds and marker selection
 
-Run sensitivity.py from an extracted study copy. It reads S91 and S94 plus parameters, components, coverage and common in Benchmark. Rates are proportions unless column names specify percentages (pct) or percentage points (pp). Figures give percentages. For equally weighted calls, compare integer counts against the inclusive percentage limits by cross multiplication. For study weighting use exact rational averages. Round only for display. The marker adjustment uses the slope fitted for each score. Marker endpoints are re-estimated for the shared panel. S100 and S102 use equal shares at 50% background RNA.
+Run sensitivity.py from the exported study copy. It reads S91 and S94 plus parameters, components, coverage and common in Benchmark. Rates are proportions unless column names specify percentages (pct) or percentage points (pp). Figures give percentages. For equally weighted calls, compare integer counts against the inclusive percentage limits by cross multiplication. For study weighting use exact rational averages. Round only for display. The marker adjustment uses the slope fitted for each score. Marker endpoints are re-estimated for the shared panel. S100 and S102 use equal shares at 50% background RNA.
 
 - S99 counts settings meeting both criteria per score, method, background fraction and lineage recipe. Observed shares are proportional to the three background lineages' captured UMI totals in the selected specimen.
 - S100 includes raw decision counts, donor means, a difference of medians and pointwise 95% paired percentile intervals. Within each of the 20 comparisons, resample donor rows 10,000 times with NumPy generator seed 202701, iterating in sorted model, atlas and score order. A row contains all model libraries and overlapping splits. Calibration and libraries remain fixed. The loo columns count single-background omissions meeting both criteria and changing the original status. Each deletion retains nine splits per remaining background. For example, 108 of 135 target decisions meets the 80% floor exactly. The S58 reference intervals and S100 intervals use separate bootstrap runs. The intervals describe each comparison separately. No familywise coverage is intended.

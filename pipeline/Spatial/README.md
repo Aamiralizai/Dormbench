@@ -1,6 +1,6 @@
 # Visium analysis and donor replication
 
-Use the extracted DormBench_Analysis directory as the working directory for these commands. The lightweight check needs the packages in requirements.txt. For plots and the raw-input analysis, install the packages in Harmonized/requirements.txt with Python 3.13. The code reads the workbook in the directory above the analysis folder.
+Use the DormBench_Analysis directory created by run.py with --keep-inputs as the working directory for these commands. The lightweight check needs the packages in requirements.txt. For plots and the raw-input analysis, install the packages in Harmonized/requirements.txt with Python 3.13. The code reads the workbook in the directory above the analysis folder.
 
 ```bash
 python Spatial/check.py ../DormBench_BIB_Supplementary_Tables.xlsx

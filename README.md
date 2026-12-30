@@ -7,7 +7,7 @@ cells survive arrest and can resume growth.
 
 ## Study pipeline
 
-Start with the [study pipeline](pipeline/README.md) for the manuscript analyses, figures and 20 offline checks. The pipeline includes a synthetic example. Use the supplementary workbook and analysis archive for the study results. The package commands below provide additional tools for scoring, donor mixtures and selected table checks.
+Start with the [study pipeline](pipeline/README.md) for the manuscript analyses, figures and 20 offline checks. The pipeline includes a synthetic example. Use the supplementary workbook for the study results. The package commands below provide additional tools for scoring, donor mixtures and selected table checks.
 
 ```bash
 python pipeline/Example/example.py --check
@@ -37,19 +37,21 @@ Python 3.10+ is supported; 3.11 is what CI runs.
 
 ## Verify the supplementary analyses
 
-Extract the analysis archive that accompanies the study. Supply the workbook
-and the directory containing Index.tsv, the 37 digital tables and model_folds.tsv.
-No config file or raw data download is needed for this command.
+Place DormBench_BIB_Supplementary_Tables.xlsx next to the pipeline folder. Use the original workbook without resaving. Run the 20 offline checks from the repository root with Python 3.13.
 
-```bash
-dormbench --version
-dormbench verify --workbook DormBench_BIB_Supplementary_Tables.xlsx --tables path/to/Tables --out results/verification
-```
+~~~bash
+python -m pip install -r pipeline/requirements.txt
+python pipeline/run.py DormBench_BIB_Supplementary_Tables.xlsx reports
+~~~
 
-Replace `path/to/Tables` with the extracted Tables directory.
-The command checks table identifiers and row counts before recomputing selected
-results. It exits with a nonzero status on a failed comparison. Results include
-TSV files and a verification.json summary. Use a new output directory for each study.
+For the optional package checks below, install the package as described above. Use the export option to keep the processed inputs locally. Choose new output directories.
+
+~~~bash
+python pipeline/run.py DormBench_BIB_Supplementary_Tables.xlsx reports_export --keep-inputs DormBench_Analysis
+dormbench verify --workbook DormBench_BIB_Supplementary_Tables.xlsx --tables DormBench_Analysis/Tables --out results/verification
+~~~
+
+The additional command verifies the 58 entries in the S47 to S104 index and recomputes selected results. Its output includes TSV files and verification.json. See [the pipeline guide](pipeline/README.md) for the scope of each check and external data requirements. Do not commit the workbook or exported inputs.
 
 | Inputs | Calculations |
 |---|---|
